@@ -1,6 +1,7 @@
 package com.example.camp_serve.data
 
 import com.example.camp_serve.model.Notification
+import kotlinx.coroutines.flow.Flow
 
 /*
  * NotificationRepository.kt
@@ -27,4 +28,21 @@ interface NotificationRepository {
      * @return that entrant's notifications
      */
     suspend fun getForRecipient(recipientId: String): List<Notification>
+
+    /**
+     * Watches one entrant's notifications, emitting the full list (newest first)
+     * whenever one is added. Used to show device notifications.
+     *
+     * @param recipientId the entrant's id
+     */
+    fun observeForRecipient(recipientId: String): Flow<List<Notification>>
+
+    /**
+     * Gets every notification an owner sent, including draw results sent on their
+     * behalf, newest first.
+     *
+     * @param senderId the owner's id
+     * @return that owner's sent notifications
+     */
+    suspend fun getSentBy(senderId: String): List<Notification>
 }

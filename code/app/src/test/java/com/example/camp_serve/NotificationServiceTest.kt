@@ -7,11 +7,16 @@ import com.example.camp_serve.model.Campsite
 import com.example.camp_serve.model.Lottery
 import com.example.camp_serve.model.LotteryResult
 import com.example.camp_serve.model.NotificationStatus
+import com.example.camp_serve.model.Notification
 import com.example.camp_serve.model.NotificationType
+import com.example.camp_serve.model.pendingPushes
+import com.example.camp_serve.model.timeAgo
+import com.example.camp_serve.model.toSentNotifications
 import com.example.camp_serve.service.LotteryDrawService
 import com.example.camp_serve.service.NotificationService
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
@@ -19,14 +24,15 @@ import kotlin.random.Random
 /*
  * NotificationServiceTest.kt
  * Unit tests for notifications sent after a lottery draw
- * and the notification opt-out.
+ * the notification opt-out, owner messages to a waitlist
+ * the owner's sent notifications and device notifications.
  */
 class NotificationServiceTest {
 
     private val repo = FakeNotificationRepository()
     private val logs = FakeNotificationLogRepository()
     private val profiles = FakeEntrantProfiles()
-    private val service = NotificationService(repo, profiles, logs, clock = { 1_000 })
+    private val service = NotificationService(repo, profiles, logs, clock = { 1_000 }, newId = { "batch-1" })
 
     private fun lottery(id: String = "lottery") = Lottery(
         id = id, ownerId = "owner",
@@ -161,6 +167,95 @@ class NotificationServiceTest {
 
         val alerts = NotificationAlertRepo(entrant, repo).getAlerts()
         assertEquals(1, alerts.size) // only the one sent after turning them back on
+    }
+
+    @Test
+    fun waitlistMessageGoesToEveryEntrantExceptOptedOut() = runBlocking {
+        val lottery = lottery().apply { listOf("a", "b", "c").forEach { join(it, 150) } }
+        profiles.optedOut += "b"
+
+        val sent = service.sendToWaitlist(lottery, "owner", "  Registration closes tomorrow  ")
+
+        assertEquals(listOf("a", "b", "c"), sent.map { it.recipientId })
+        assertTrue(sent.all { it.type == NotificationType.OWNER && it.batchId == "batch-1" })
+        assertTrue(sent.all { it.message == "Registration closes tomorrow" && it.lotteryId == "lottery" })
+        assertEquals(NotificationStatus.OPTED_OUT, sent.single { it.recipientId == "b" }.status)
+        // saved for later review, and logged
+        assertEquals(3, repo.all.size)
+        assertEquals(3, logs.saved.size)
+        // entrants see it as a message from the owner
+        assertEquals(AlertType.MESSAGE, NotificationAlertRepo("a", repo).getAlerts().single().type)
+        assertTrue(NotificationAlertRepo("b", repo).getAlerts().isEmpty())
+    }
+
+    @Test
+    fun emptyMessageOrOtherSenderIsRejected() {
+        val lottery = lottery().apply { join("a", 150) }
+
+        val empty = assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { service.sendToWaitlist(lottery, "owner", "   ") }
+        }
+        assertEquals(NotificationService.EMPTY_MESSAGE, empty.message)
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { service.sendToWaitlist(lottery, "someone-else", "Hi") }
+        }
+        assertTrue(repo.all.isEmpty())
+    }
+
+    @Test
+    fun emptyWaitlistSendsNoMessage() = runBlocking {
+        assertTrue(service.sendToWaitlist(lottery(), "owner", "Hello").isEmpty())
+        assertTrue(repo.all.isEmpty())
+    }
+
+    @Test
+    fun sentListGroupsEachSendNewestFirstWithDrawResults() = runBlocking {
+        val (lottery, result) = drawnLottery()
+        var now = 1_000L
+        val service = NotificationService(repo, profiles, logs, clock = { now }, newId = { "msg" })
+        profiles.optedOut += result.loserIds.first()
+        service.sendDrawResult(lottery, result)
+        now = 5_000
+        service.sendToWaitlist(lottery, "owner", "Booking opens Jun 9")
+
+        val sent = repo.getSentBy("owner").toSentNotifications()
+
+        // one row per send: the waitlist message, the win notices, the "not selected" notices
+        assertEquals(3, sent.size)
+        // newest first
+        assertEquals("Booking opens Jun 9", sent.first().message)
+        assertEquals(NotificationType.OWNER, sent.first().type)
+        assertEquals(4, sent.first().recipients)
+        assertEquals(1, sent.first().optedOut)
+        // the draw results sent on the owner's behalf are included
+        assertEquals(2, sent.single { it.type == NotificationType.SYSTEM_WIN }.recipients)
+        assertEquals("lottery", sent.single { it.type == NotificationType.SYSTEM_LOSE }.lotteryId)
+        // other owners see nothing of it
+        assertTrue(repo.getSentBy("other-owner").isEmpty())
+    }
+
+    @Test
+    fun timeAgoMatchesTheStoryboard() {
+        val hour = 3_600_000L
+        assertEquals("Just now", timeAgo(0, 30_000))
+        assertEquals("5m ago", timeAgo(0, 5 * 60_000))
+        assertEquals("2h ago", timeAgo(0, 2 * hour))
+        assertEquals("3d ago", timeAgo(0, 72 * hour))
+    }
+
+    @Test
+    fun devicePopsUpOnlyNewDeliveredNotificationsOnce() {
+        fun n(id: String, at: Long, status: NotificationStatus = NotificationStatus.SENT) =
+            Notification(id = id, recipientId = "e", sentAt = at, status = status)
+        val list = listOf(
+            n("new-2", 300), n("new-1", 200), n("shown", 250),
+            n("old", 50), n("opted-out", 260, NotificationStatus.OPTED_OUT)
+        )
+
+        val pending = pendingPushes(list, alreadyShown = setOf("shown"), since = 100)
+
+        // oldest first; skips ones already shown, sent before install, or opted out
+        assertEquals(listOf("new-1", "new-2"), pending.map { it.id })
     }
 
     @Test

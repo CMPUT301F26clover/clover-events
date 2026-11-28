@@ -10,7 +10,7 @@ import kotlinx.coroutines.CancellationException
 /*
  * NotificationAlertRepo.kt
  * Feeds the entrant's existing Alerts screen from the notifications saved in
- * Firestore, so the Alert classes stay as they are.
+ * Firestore.
  * Outstanding issues: if loading fails (e.g. offline with no cache), the screen
  * shows no alerts instead of an error.
  */
@@ -43,6 +43,7 @@ fun Notification.toAlert(): Alert = Alert(
     type = when (type) {
         NotificationType.SYSTEM_WIN -> AlertType.WON
         NotificationType.SYSTEM_LOSE -> AlertType.LOST
+        NotificationType.OWNER -> AlertType.MESSAGE
     },
     campsite = campsiteName,
     message = message

@@ -14,11 +14,13 @@ import com.example.camp_serve.model.NotificationLog
 import com.example.camp_serve.model.NotificationStatus
 import com.example.camp_serve.model.NotificationType
 import kotlinx.coroutines.CancellationException
+import java.util.UUID
 
 /*
  * NotificationService.kt builds and saves notifications for entrants.
  * - Win notices after a draw
  * - "Not selected" notices after a draw
+ * - Owner messages to a lottery's waitlist
  * Entrants who turned notifications off are saved as OPTED_OUT: they get
  * no alert, but the draw result itself is still saved on the lottery.
  * Every notification is also written to the admin notification log.
@@ -37,12 +39,14 @@ import kotlinx.coroutines.CancellationException
  * @param entrantRepository used to look up names and opt-outs; Firestore by default
  * @param logRepository the admin notification log (US 03.08.01); Firestore by default
  * @param clock current time in Unix epoch milliseconds
+ * @param newId makes a unique id for each owner message
  */
 class NotificationService(
     repository: NotificationRepository? = null,
     entrantRepository: EntrantRepository? = null,
     logRepository: NotificationLogRepository? = null,
-    private val clock: () -> Long = System::currentTimeMillis
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val newId: () -> String = { UUID.randomUUID().toString() }
 ) {
     private val storage by lazy { repository ?: FirestoreNotificationRepo() }
 
@@ -66,6 +70,39 @@ class NotificationService(
         if (everyone.isEmpty()) return emptyList()
         val profiles = profiles(everyone)
         val notifications = buildDrawNotifications(lottery, result, optedOut(profiles), clock())
+        storage.saveAll(notifications)
+        log(notifications, profiles)
+        return notifications
+    }
+
+    /**
+     * Sends the owner's message to every entrant on a lottery's waitlist.
+     * Entrants who turned notifications off are saved as OPTED_OUT and don't receive it.
+     *
+     * @param lottery the lottery, loaded with its waitlist
+     * @param ownerId the owner sending it; must own the lottery
+     * @param message what to send
+     * @return the notifications that were saved, one per entrant on the waitlist
+     * @throws IllegalArgumentException if the message is empty or the sender is not the owner
+     */
+    suspend fun sendToWaitlist(
+        lottery: Lottery,
+        ownerId: String,
+        message: String
+    ): List<Notification> {
+        require(message.isNotBlank()) { EMPTY_MESSAGE }
+        require(ownerId == lottery.ownerId) { "Only the lottery's owner can notify its waitlist." }
+        val recipients = lottery.getWaitingList(ownerId).map { it.id }.distinct()
+        if (recipients.isEmpty()) return emptyList()
+        val profiles = profiles(recipients)
+        val notifications = buildWaitlistNotifications(
+            lottery = lottery,
+            message = message,
+            recipients = recipients,
+            optedOut = optedOut(profiles),
+            now = clock(),
+            batchId = newId()
+        )
         storage.saveAll(notifications)
         log(notifications, profiles)
         return notifications
@@ -98,6 +135,9 @@ class NotificationService(
     }
 
     companion object {
+        /** Error shown when the owner tries to send an empty message. */
+        const val EMPTY_MESSAGE = "Write a message before sending."
+
         /** Log status for a delivered notification. */
         const val LOG_SENT = "sent"
 
@@ -147,6 +187,32 @@ class NotificationService(
                 )
             return winners.map { build(it, NotificationType.SYSTEM_WIN, winMessage(campsite), "win") } +
                 losers.map { build(it, NotificationType.SYSTEM_LOSE, loseMessage(campsite), "lose") }
+        }
+
+        /** Builds one owner message per recipient, all sharing [batchId]. */
+        fun buildWaitlistNotifications(
+            lottery: Lottery,
+            message: String,
+            recipients: List<String>,
+            optedOut: Set<String>,
+            now: Long,
+            batchId: String
+        ): List<Notification> {
+            val campsite = campsiteLabel(lottery)
+            return recipients.distinct().map { id ->
+                Notification(
+                    id = "$batchId-$id",
+                    batchId = batchId,
+                    recipientId = id,
+                    senderId = lottery.ownerId,
+                    lotteryId = lottery.id,
+                    campsiteName = campsite,
+                    type = NotificationType.OWNER,
+                    message = message.trim(),
+                    sentAt = now,
+                    status = statusFor(id, optedOut)
+                )
+            }
         }
 
         /**
