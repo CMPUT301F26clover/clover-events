@@ -32,19 +32,19 @@ import kotlinx.coroutines.launch
 
 /*
  * NotifyWaitlist.kt
- * Lets a campsite owner send a message to everyone on one of their lotteries'
- * waitlists. An empty message shows an error and is not sent;
- * entrants who turned notifications off don't receive it. The message is saved so
+ * Lets a campsite owner send a notification to everyone on one of their lotteries'
+ * waitlists. An empty notification shows an error and is not sent;
+ * entrants who turned notifications off don't receive it. The notification is saved so
  * the owner can review it later, and a confirmation is shown after sending.
  * Outstanding issues: none.
  */
 
 /**
- * "Notify Waitlist" button, its message dialog and the confirmation after sending.
+ * "Notify Waitlist" button, its notification dialog and the confirmation after sending.
  *
  * @param lottery the lottery, loaded with its waitlist
  * @param ownerId the owner viewing it
- * @param notificationService sends the message
+ * @param notificationService sends the notification
  */
 @Composable
 fun NotifyWaitlistSection(
@@ -83,7 +83,7 @@ fun NotifyWaitlistSection(
             onDismiss = { if (!sending) composing = false },
             onSend = { message ->
                 if (message.isBlank()) {
-                    error = NotificationService.EMPTY_MESSAGE
+                    error = NotificationService.EMPTY_NOTIFICATION
                     return@NotifyWaitlistDialog
                 }
                 if (lottery.getWaitingList(ownerId).isEmpty()) {
@@ -118,14 +118,14 @@ fun NotifyWaitlistSection(
 /** Error shown when no one has joined the waitlist yet. */
 const val NO_ONE_ON_WAITLIST = "No one has joined the waitlist yet."
 
-/** Confirmation shown after the owner sends a waitlist message. */
+/** Confirmation shown after the owner sends a waitlist notification. */
 fun sentConfirmation(delivered: Int, optedOut: Int): String {
     val sent = "Notification sent to $delivered ${if (delivered == 1) "entrant" else "entrants"}."
     return if (optedOut == 0) sent
     else "$sent $optedOut opted out of notifications and did not receive it."
 }
 
-/** Lets the owner write the message. */
+/** Lets the owner write the notification. */
 @Composable
 private fun NotifyWaitlistDialog(
     sending: Boolean,
@@ -140,7 +140,7 @@ private fun NotifyWaitlistDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Everyone on this lottery's waitlist will get this message, " +
+                    "Everyone on this lottery's waitlist will get this notification, " +
                         "except entrants who turned notifications off.",
                     fontSize = 13.sp,
                     color = Color.Gray
@@ -148,7 +148,7 @@ private fun NotifyWaitlistDialog(
                 OutlinedTextField(
                     value = message,
                     onValueChange = { message = it },
-                    placeholder = { Text("Write a message") },
+                    placeholder = { Text("Write a notification") },
                     isError = error != null,
                     shape = RoundedCornerShape(8.dp),
                     colors = lotteryFieldColors(),

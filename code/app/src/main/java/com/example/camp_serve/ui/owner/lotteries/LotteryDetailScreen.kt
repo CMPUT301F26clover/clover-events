@@ -50,12 +50,12 @@ import kotlin.time.Duration.Companion.milliseconds
  * One lottery as its owner sees it: its periods, number of winners and the live
  * waitlist of entrants with their names and when they joined (US 02.09.01),
  * plus the Edit Lottery option while it can still be edited,
- * and a Notify Waitlist option to message everyone on it.
+ * and a Notify Waitlist option to notify everyone on it.
  */
 
 /**
  * @param onEditClick called when the owner taps Edit Lottery
- * @param notificationService sends waitlist messages; Notify Waitlist is hidden when null
+ * @param notificationService sends waitlist notifications; Notify Waitlist is hidden when null
  */
 @Composable
 fun LotteryDetailScreen(
@@ -167,7 +167,7 @@ fun LotteryDetailScreen(
                     }
                 }
 
-                // message everyone on the waitlist
+                // notify everyone on the waitlist
                 if (notificationService != null) {
                     NotifyWaitlistSection(current, ownerId, notificationService)
                 }

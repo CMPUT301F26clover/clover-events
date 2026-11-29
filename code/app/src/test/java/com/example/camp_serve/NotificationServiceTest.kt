@@ -24,7 +24,7 @@ import kotlin.random.Random
 /*
  * NotificationServiceTest.kt
  * Unit tests for notifications sent after a lottery draw
- * the notification opt-out, owner messages to a waitlist
+ * the notification opt-out, owner notifications to a waitlist
  * the owner's sent notifications and device notifications.
  */
 class NotificationServiceTest {
@@ -170,7 +170,7 @@ class NotificationServiceTest {
     }
 
     @Test
-    fun waitlistMessageGoesToEveryEntrantExceptOptedOut() = runBlocking {
+    fun waitlistNotificationGoesToEveryEntrantExceptOptedOut() = runBlocking {
         val lottery = lottery().apply { listOf("a", "b", "c").forEach { join(it, 150) } }
         profiles.optedOut += "b"
 
@@ -183,19 +183,19 @@ class NotificationServiceTest {
         // saved for later review, and logged
         assertEquals(3, repo.all.size)
         assertEquals(3, logs.saved.size)
-        // entrants see it as a message from the owner
-        assertEquals(AlertType.MESSAGE, NotificationAlertRepo("a", repo).getAlerts().single().type)
+        // entrants see it as a notification from the owner
+        assertEquals(AlertType.OWNER_NOTIFICATION, NotificationAlertRepo("a", repo).getAlerts().single().type)
         assertTrue(NotificationAlertRepo("b", repo).getAlerts().isEmpty())
     }
 
     @Test
-    fun emptyMessageOrOtherSenderIsRejected() {
+    fun emptyNotificationOrOtherSenderIsRejected() {
         val lottery = lottery().apply { join("a", 150) }
 
         val empty = assertThrows(IllegalArgumentException::class.java) {
             runBlocking { service.sendToWaitlist(lottery, "owner", "   ") }
         }
-        assertEquals(NotificationService.EMPTY_MESSAGE, empty.message)
+        assertEquals(NotificationService.EMPTY_NOTIFICATION, empty.message)
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking { service.sendToWaitlist(lottery, "someone-else", "Hi") }
         }
@@ -203,7 +203,7 @@ class NotificationServiceTest {
     }
 
     @Test
-    fun emptyWaitlistSendsNoMessage() = runBlocking {
+    fun emptyWaitlistSendsNoNotification() = runBlocking {
         assertTrue(service.sendToWaitlist(lottery(), "owner", "Hello").isEmpty())
         assertTrue(repo.all.isEmpty())
     }
@@ -220,7 +220,7 @@ class NotificationServiceTest {
 
         val sent = repo.getSentBy("owner").toSentNotifications()
 
-        // one row per send: the waitlist message, the win notices, the "not selected" notices
+        // one row per send: the waitlist notification, the win notices, the "not selected" notices
         assertEquals(3, sent.size)
         // newest first
         assertEquals("Booking opens Jun 9", sent.first().message)

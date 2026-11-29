@@ -39,28 +39,28 @@ class NotifyWaitlistTest {
         composeTestRule.setContent { NotifyWaitlistSection(lottery(), "owner", service) }
     }
 
-    // sending a message reaches everyone on the waitlist and confirms it
+    // sending a notification reaches everyone on the waitlist and confirms it
     @Test
-    fun sendingAMessage_notifiesEveryoneAndConfirms() {
+    fun sendingANotification_notifiesEveryoneAndConfirms() {
         show()
 
         composeTestRule.onNodeWithText("Notify Waitlist").performClick()
-        composeTestRule.onNodeWithText("Write a message").performTextInput("Registration closes tomorrow")
+        composeTestRule.onNodeWithText("Write a notification").performTextInput("Registration closes tomorrow")
         composeTestRule.onNodeWithText("Send").performClick()
 
         composeTestRule.onNodeWithText("Notification sent to 3 entrants.").assertIsDisplayed()
         assertEquals(setOf("a", "b", "c"), notifications.all.map { it.recipientId }.toSet())
     }
 
-    // an empty message shows an error and is not sent
+    // an empty notification shows an error and is not sent
     @Test
-    fun emptyMessage_showsErrorAndSendsNothing() {
+    fun emptyNotification_showsErrorAndSendsNothing() {
         show()
 
         composeTestRule.onNodeWithText("Notify Waitlist").performClick()
         composeTestRule.onNodeWithText("Send").performClick()
 
-        composeTestRule.onNodeWithText(NotificationService.EMPTY_MESSAGE).assertIsDisplayed()
+        composeTestRule.onNodeWithText(NotificationService.EMPTY_NOTIFICATION).assertIsDisplayed()
         assertTrue(notifications.all.isEmpty())
     }
 
@@ -70,7 +70,7 @@ class NotifyWaitlistTest {
         show(optedOut = setOf("b"))
 
         composeTestRule.onNodeWithText("Notify Waitlist").performClick()
-        composeTestRule.onNodeWithText("Write a message").performTextInput("Booking opens Jun 9")
+        composeTestRule.onNodeWithText("Write a notification").performTextInput("Booking opens Jun 9")
         composeTestRule.onNodeWithText("Send").performClick()
 
         composeTestRule.onNodeWithText(

@@ -15,7 +15,7 @@ import java.util.Locale
  * Who a notification came from.
  * - [SYSTEM_WIN]: sent automatically by the draw to a winner
  * - [SYSTEM_LOSE]: sent automatically by the draw to an entrant who was not selected
- * - [OWNER]: a message the campsite owner wrote to their waitlist
+ * - [OWNER]: a notification the campsite owner wrote to their waitlist
  */
 enum class NotificationType { SYSTEM_WIN, SYSTEM_LOSE, OWNER }
 
@@ -61,7 +61,7 @@ fun List<Notification>.newestFirst(): List<Notification> = sortedByDescending { 
 
 /**
  * One row on the owner's sent notifications screen: everything sent
- * in one go, e.g. one waitlist message or the win notices from one draw.
+ * in one go, e.g. one waitlist notification or the win notices from one draw.
  *
  * @property recipients number of entrants it was delivered to
  * @property optedOut number of entrants skipped because they turned notifications off

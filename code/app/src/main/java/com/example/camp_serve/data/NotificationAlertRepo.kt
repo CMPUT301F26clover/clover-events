@@ -43,7 +43,7 @@ fun Notification.toAlert(): Alert = Alert(
     type = when (type) {
         NotificationType.SYSTEM_WIN -> AlertType.WON
         NotificationType.SYSTEM_LOSE -> AlertType.LOST
-        NotificationType.OWNER -> AlertType.MESSAGE
+        NotificationType.OWNER -> AlertType.OWNER_NOTIFICATION
     },
     campsite = campsiteName,
     message = message

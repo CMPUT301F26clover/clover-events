@@ -18,7 +18,7 @@ import com.example.camp_serve.model.NotificationType
 /*
  * PushNotifier.kt shows the app's notifications as device notifications in the
  * phone's notification shade, for win and "not selected" results
- * and owner messages.
+ * and owner notifications.
  *
  * Outstanding issues: notifications are shown while the app process is running
  * (open or in the background). Delivery when the app is fully closed needs
@@ -40,7 +40,7 @@ object PushNotifier {
             "Lottery notifications",
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = "Lottery results and messages from campsite owners"
+            description = "Lottery results and notifications from campsite owners"
         }
         context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
     }
@@ -55,7 +55,7 @@ object PushNotifier {
     fun title(type: NotificationType): String = when (type) {
         NotificationType.SYSTEM_WIN -> "You won the lottery!"
         NotificationType.SYSTEM_LOSE -> "Lottery result"
-        NotificationType.OWNER -> "Message from the campsite owner"
+        NotificationType.OWNER -> "Notification from the campsite owner"
     }
 
     /**

@@ -20,7 +20,7 @@ import java.util.UUID
  * NotificationService.kt builds and saves notifications for entrants.
  * - Win notices after a draw
  * - "Not selected" notices after a draw
- * - Owner messages to a lottery's waitlist
+ * - Waitlist notifications from the owner
  * Entrants who turned notifications off are saved as OPTED_OUT: they get
  * no alert, but the draw result itself is still saved on the lottery.
  * Every notification is also written to the admin notification log.
@@ -39,7 +39,7 @@ import java.util.UUID
  * @param entrantRepository used to look up names and opt-outs; Firestore by default
  * @param logRepository the admin notification log (US 03.08.01); Firestore by default
  * @param clock current time in Unix epoch milliseconds
- * @param newId makes a unique id for each owner message
+ * @param newId makes a unique id for each waitlist notification
  */
 class NotificationService(
     repository: NotificationRepository? = null,
@@ -76,21 +76,21 @@ class NotificationService(
     }
 
     /**
-     * Sends the owner's message to every entrant on a lottery's waitlist.
+     * Sends the owner's notification to every entrant on a lottery's waitlist.
      * Entrants who turned notifications off are saved as OPTED_OUT and don't receive it.
      *
      * @param lottery the lottery, loaded with its waitlist
      * @param ownerId the owner sending it; must own the lottery
      * @param message what to send
      * @return the notifications that were saved, one per entrant on the waitlist
-     * @throws IllegalArgumentException if the message is empty or the sender is not the owner
+     * @throws IllegalArgumentException if the notification is empty or the sender is not the owner
      */
     suspend fun sendToWaitlist(
         lottery: Lottery,
         ownerId: String,
         message: String
     ): List<Notification> {
-        require(message.isNotBlank()) { EMPTY_MESSAGE }
+        require(message.isNotBlank()) { EMPTY_NOTIFICATION }
         require(ownerId == lottery.ownerId) { "Only the lottery's owner can notify its waitlist." }
         val recipients = lottery.getWaitingList(ownerId).map { it.id }.distinct()
         if (recipients.isEmpty()) return emptyList()
@@ -135,8 +135,8 @@ class NotificationService(
     }
 
     companion object {
-        /** Error shown when the owner tries to send an empty message. */
-        const val EMPTY_MESSAGE = "Write a message before sending."
+        /** Error shown when the owner tries to send an empty notification. */
+        const val EMPTY_NOTIFICATION = "Write a notification before sending."
 
         /** Log status for a delivered notification. */
         const val LOG_SENT = "sent"
@@ -189,7 +189,7 @@ class NotificationService(
                 losers.map { build(it, NotificationType.SYSTEM_LOSE, loseMessage(campsite), "lose") }
         }
 
-        /** Builds one owner message per recipient, all sharing [batchId]. */
+        /** Builds one waitlist notification per recipient, all sharing [batchId]. */
         fun buildWaitlistNotifications(
             lottery: Lottery,
             message: String,

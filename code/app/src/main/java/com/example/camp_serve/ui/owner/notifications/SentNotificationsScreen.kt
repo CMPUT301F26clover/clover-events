@@ -42,7 +42,7 @@ import kotlinx.coroutines.CancellationException
  * SentNotificationsScreen.kt
  * The owner's Notifications tab: every notification they have sent, newest first
  *. Each row shows the message, which lottery it was sent to and when.
- * It includes their waitlist messages and the win and "not selected"
+ * It includes their waitlist notifications and the win and "not selected"
  * notices the draw sent on their behalf.
  * Outstanding issues: the list loads when the tab opens; reopen the tab to refresh.
  */
@@ -120,7 +120,7 @@ internal fun SentNotificationList(sent: List<SentNotification>) {
 
 /** Says whether the owner wrote it or the draw sent it on their behalf. */
 fun typeLabel(type: NotificationType): String = when (type) {
-    NotificationType.OWNER -> "Waitlist message"
+    NotificationType.OWNER -> "Waitlist notification"
     NotificationType.SYSTEM_WIN -> "Draw result · winners (sent automatically)"
     NotificationType.SYSTEM_LOSE -> "Draw result · not selected (sent automatically)"
 }

@@ -130,7 +130,7 @@ private fun AlertCard(alert: Alert, onReserve: (Alert) -> Unit) {
         AlertType.LOST -> "Not selected"
         AlertType.RESERVED -> "Reservation confirmed"
         AlertType.CANCELLED -> "Reservation cancelled"
-        AlertType.MESSAGE -> "Message from the campsite owner"
+        AlertType.OWNER_NOTIFICATION -> "Notification from the campsite owner"
     }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

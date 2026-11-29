@@ -1,6 +1,6 @@
 package com.example.camp_serve.model
 
-enum class AlertType { WON, LOST, RESERVED, CANCELLED, MESSAGE }
+enum class AlertType { WON, LOST, RESERVED, CANCELLED, OWNER_NOTIFICATION }
 
 /**
  * A notification shown to an entrant (US 01.03.01, 01.03.02, 01.05.01, 01.07.02).
