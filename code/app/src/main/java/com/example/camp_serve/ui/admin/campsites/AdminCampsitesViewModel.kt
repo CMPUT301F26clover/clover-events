@@ -1,3 +1,4 @@
+// Loads and removes campsites for the administrator.
 package com.example.camp_serve.ui.admin.campsites
 
 import androidx.compose.runtime.getValue

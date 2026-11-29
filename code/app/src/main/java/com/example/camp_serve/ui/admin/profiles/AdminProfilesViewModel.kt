@@ -1,3 +1,4 @@
+// Loads and removes entrant and owner profiles for the administrator.
 package com.example.camp_serve.ui.admin.profiles
 
 import androidx.compose.runtime.getValue

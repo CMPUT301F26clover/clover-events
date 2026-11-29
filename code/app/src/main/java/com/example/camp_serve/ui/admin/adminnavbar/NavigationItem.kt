@@ -1,3 +1,4 @@
+// Defines a destination displayed in the administrator navigation bar.
 package com.example.camp_serve.ui.admin.adminnavbar
 
 import androidx.compose.ui.graphics.vector.ImageVector

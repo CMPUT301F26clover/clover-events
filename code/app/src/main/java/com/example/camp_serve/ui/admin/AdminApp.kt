@@ -1,3 +1,4 @@
+// Sets up the administrator's navigation destinations and bottom bar.
 package com.example.camp_serve.ui.admin
 
 import androidx.compose.foundation.layout.padding

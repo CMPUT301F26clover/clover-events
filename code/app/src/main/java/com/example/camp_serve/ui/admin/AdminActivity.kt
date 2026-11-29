@@ -1,3 +1,4 @@
+// Hosts the administrator interface in an Android activity.
 package com.example.camp_serve.ui.admin
 
 import android.os.Bundle

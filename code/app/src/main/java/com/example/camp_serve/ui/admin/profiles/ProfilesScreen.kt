@@ -1,3 +1,4 @@
+// Displays entrant and owner profiles with removal controls for administrators.
 package com.example.camp_serve.ui.admin.profiles
 
 import androidx.compose.foundation.background

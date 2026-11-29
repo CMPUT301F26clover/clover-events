@@ -1,3 +1,4 @@
+// Loads notification and message logs for the administrator.
 package com.example.camp_serve.ui.admin.logs
 
 import androidx.compose.runtime.getValue
