@@ -43,6 +43,7 @@ import kotlin.String
  * @param reviewRepository where the entrant's ratings and reviews are saved
  * @param startCampsiteId id of a campsite to open right away, e.g. from a scanned QR code
  * @param alertRepository the entrant's notifications (US 01.03.01); null uses Firestore
+ * @param openAlerts open the Alerts screen right away, e.g. from a tapped device notification
  */
 @Composable
 fun EntrantApp(
@@ -53,7 +54,8 @@ fun EntrantApp(
     reservationRepository: ReservationRecordRepository = remember { FirestoreReservationRecordRepo() },
     reviewRepository: ReviewRepository = remember { FirestoreReviewRepo() },
     startCampsiteId: String? = null,
-    alertRepository: AlertRepository? = null
+    alertRepository: AlertRepository? = null,
+    openAlerts: Boolean = false
 ) {
     val navController = rememberNavController()
 
@@ -70,6 +72,15 @@ fun EntrantApp(
         if (startCampsiteId != null && !openedScannedCampsite) {
             openedScannedCampsite = true
             navController.navigate("campsite_detail/$startCampsiteId")
+        }
+    }
+
+    // open Alerts once when the app was opened from a device notification
+    var openedAlerts by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(openAlerts) {
+        if (openAlerts && !openedAlerts) {
+            openedAlerts = true
+            navController.navigate("alerts")
         }
     }
 

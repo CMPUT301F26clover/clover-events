@@ -25,6 +25,8 @@ import com.example.camp_serve.ui.entrant.EntrantApp
 import com.example.camp_serve.ui.owner.OwnerApp
 import com.example.camp_serve.ui.theme.CampserveTheme
 import com.example.camp_serve.service.CampsiteQrCode
+import com.example.camp_serve.service.PushNotifier
+import com.example.camp_serve.ui.entrant.alerts.PushNotificationListener
 
 class MainActivity : ComponentActivity() {
 
@@ -35,6 +37,8 @@ class MainActivity : ComponentActivity() {
         val deviceId = DeviceId(this).get()
         // set if the app was opened by scanning a campsite QR code (US 02.02.01)
         val scannedCampsiteId = CampsiteQrCode.campsiteIdFrom(intent?.data?.toString())
+        // set if the app was opened by tapping a device notification
+        val openAlerts = intent?.getBooleanExtra(PushNotifier.EXTRA_OPEN_ALERTS, false) == true
 
         setContent {
             CampserveTheme {
@@ -42,11 +46,14 @@ class MainActivity : ComponentActivity() {
                     var userRoles by remember { mutableStateOf<Set<UserRole>?>(null) }
                     var selectedRole by remember { mutableStateOf<UserRole?>(null) }
 
+                    // device notifications for this entrant, whichever view is open
+                    PushNotificationListener(deviceId)
+
                     LaunchedEffect(deviceId) {
                         val roles = UserRole.determineUserRoles(deviceId)
                         userRoles = roles
                         // Automatically select role if user only has 1 role
-                        if (scannedCampsiteId != null && UserRole.ENTRANT in roles) {
+                        if ((scannedCampsiteId != null || openAlerts) && UserRole.ENTRANT in roles) {
                             selectedRole = UserRole.ENTRANT
                         } else if (roles.size == 1) {
                             // Automatically select role if user only has 1 role
@@ -68,7 +75,8 @@ class MainActivity : ComponentActivity() {
                                 // the entrant's profile and notification setting are saved
                                 // in Firestore
                                 UserRole.ENTRANT -> EntrantApp(
-                                    entrantRepository = remember { FirestoreEntrantRepo(deviceId) }
+                                    entrantRepository = remember { FirestoreEntrantRepo(deviceId) },
+                                    openAlerts = openAlerts
                                 )
                             }
                             // User has multiple roles: prompt user to pick one
@@ -80,7 +88,8 @@ class MainActivity : ComponentActivity() {
                             )
                             // Default fallback
                             else -> EntrantApp(
-                                entrantRepository = remember { FirestoreEntrantRepo(deviceId) }
+                                entrantRepository = remember { FirestoreEntrantRepo(deviceId) },
+                                openAlerts = openAlerts
                             )
                         }
                     }

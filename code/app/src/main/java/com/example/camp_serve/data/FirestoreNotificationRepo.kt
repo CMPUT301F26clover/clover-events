@@ -4,6 +4,11 @@ import com.example.camp_serve.model.Notification
 import com.example.camp_serve.model.newestFirst
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 
 /*
@@ -41,6 +46,26 @@ class FirestoreNotificationRepo(
 
     override suspend fun getForRecipient(recipientId: String): List<Notification> =
         load(collection().whereEqualTo("recipientId", recipientId))
+
+    override fun observeForRecipient(recipientId: String): Flow<List<Notification>> =
+        callbackFlow {
+            val listener = collection().whereEqualTo("recipientId", recipientId)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        close(error)
+                        return@addSnapshotListener
+                    }
+                    try {
+                        trySend(snapshot?.toObjects(Notification::class.java).orEmpty().newestFirst())
+                    } catch (e: Exception) {
+                        close(e)
+                    }
+                }
+            awaitClose { listener.remove() }
+        }.buffer(Channel.CONFLATED)
+
+    override suspend fun getSentBy(senderId: String): List<Notification> =
+        load(collection().whereEqualTo("senderId", senderId))
 
     private suspend fun load(query: Query): List<Notification> =
         query.get().await().toObjects(Notification::class.java).newestFirst()

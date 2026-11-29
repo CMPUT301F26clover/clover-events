@@ -39,6 +39,7 @@ import com.example.camp_serve.data.EntrantRepository
 import com.example.camp_serve.data.LotteryRepository
 import com.example.camp_serve.model.Lottery
 import com.example.camp_serve.model.WaitingList
+import com.example.camp_serve.service.NotificationService
 import com.example.camp_serve.ui.theme.CampPurple
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -48,11 +49,13 @@ import kotlin.time.Duration.Companion.milliseconds
  * LotteryDetailScreen.kt
  * One lottery as its owner sees it: its periods, number of winners and the live
  * waitlist of entrants with their names and when they joined (US 02.09.01),
- * plus the Edit Lottery option (US 02.04.06) while it can still be edited.
+ * plus the Edit Lottery option while it can still be edited,
+ * and a Notify Waitlist option to notify everyone on it.
  */
 
 /**
  * @param onEditClick called when the owner taps Edit Lottery
+ * @param notificationService sends waitlist notifications; Notify Waitlist is hidden when null
  */
 @Composable
 fun LotteryDetailScreen(
@@ -62,7 +65,8 @@ fun LotteryDetailScreen(
     lotteryId: String,
     onEditClick: (String) -> Unit,
     onBackClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    notificationService: NotificationService? = null
 ) {
     var lottery by remember { mutableStateOf<Lottery?>(null) }
     var loading by remember { mutableStateOf(true) }
@@ -161,6 +165,11 @@ fun LotteryDetailScreen(
                             }
                         }
                     }
+                }
+
+                // notify everyone on the waitlist
+                if (notificationService != null) {
+                    NotifyWaitlistSection(current, ownerId, notificationService)
                 }
 
                 Row(

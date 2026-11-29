@@ -56,7 +56,7 @@ fun NotificationSetting(
             Column(modifier = Modifier.weight(1f)) {
                 Text("Receive notifications", fontWeight = FontWeight.Bold)
                 Text(
-                    "Lottery results and messages from campsite owners",
+                    "Lottery results and notifications from campsite owners",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -89,5 +89,5 @@ fun NotificationSetting(
 
 /** Confirmation shown after the entrant turns notifications on or off. */
 fun notificationToggleMessage(enabled: Boolean): String =
-    if (enabled) "Notifications are on. You will receive lottery results and owner messages."
+    if (enabled) "Notifications are on. You will receive lottery results and owner notifications."
     else "Notifications are off. You won't receive notifications from the app or campsite owners."
