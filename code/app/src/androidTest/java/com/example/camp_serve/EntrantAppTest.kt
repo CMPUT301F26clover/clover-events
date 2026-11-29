@@ -5,6 +5,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.example.camp_serve.data.TempAlertRepo
+import com.example.camp_serve.data.TempReservationRecordRepo
 import com.example.camp_serve.ui.entrant.EntrantApp
 import org.junit.Rule
 import org.junit.Test
@@ -28,6 +30,25 @@ class EntrantAppTest {
 
         composeTestRule.onNodeWithContentDescription("Profile").performClick()
         composeTestRule.onNodeWithText("Cole Smith Sample").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Campsites").performClick()
+        composeTestRule.onNodeWithText("Search Campsites").assertIsDisplayed()
+    }
+
+    // The bottom bar opens reservations and notifications and returns to campsite search.
+    @Test
+    fun bottomNavigation_opensReservationsAndNotifications() {
+        composeTestRule.setContent {
+            EntrantApp(
+                lotteryRepository = TestLotteryRepository(),
+                reservationRepository = TempReservationRecordRepo(),
+                alertRepository = TempAlertRepo()
+            )
+        }
+
+        composeTestRule.onNodeWithContentDescription("Reservations").performClick()
+        composeTestRule.onNodeWithText("My Reservations").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Notifications").performClick()
+        composeTestRule.onNodeWithText("Alerts").assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription("Campsites").performClick()
         composeTestRule.onNodeWithText("Search Campsites").assertIsDisplayed()
     }
