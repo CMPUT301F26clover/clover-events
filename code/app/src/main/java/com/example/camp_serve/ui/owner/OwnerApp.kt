@@ -12,6 +12,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -105,7 +106,8 @@ fun OwnerApp(
     reservationRepository: ReservationRecordRepository = remember { FirestoreReservationRecordRepo() },
     messageRepository: MessageRepository = remember { FirestoreMessageRepo() },
     messageLogRepository: MessageLogRepository = remember { FirestoreMessageLogRepo() },
-    monitorDraws: Boolean = true
+    monitorDraws: Boolean = true,
+    onSwitchRoles: (() -> Unit)? = null
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -117,6 +119,11 @@ fun OwnerApp(
 
     Scaffold(
         modifier = modifier,
+        topBar = {
+            if (route == "my_campsites" && onSwitchRoles != null) {
+                TextButton(onClick = onSwitchRoles) { Text("Switch roles") }
+            }
+        },
         bottomBar = {
             if ((route ?: "") !in formRoutes) OwnerBottomBar(navController, route)
         }
