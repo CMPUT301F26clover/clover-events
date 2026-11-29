@@ -35,6 +35,8 @@ import com.example.camp_serve.model.cancelledReservations
 import com.example.camp_serve.model.pastReservations
 import com.example.camp_serve.model.todayString
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 
 /*
  * MyReservationsScreen.kt
@@ -54,6 +56,7 @@ import kotlinx.coroutines.launch
  * @param today today's date as "YYYY-MM-DD" (tests can pass a fixed date)
  * @param onReservationClick called when the entrant taps a past reservation (opens rate / review)
  * @param onConfirmationClick called when the entrant taps "View confirmation"
+ * @param onMessageClick called when the entrant taps "Message owner" on an active reservation
  */
 @Composable
 fun MyReservationsScreen(
@@ -62,7 +65,8 @@ fun MyReservationsScreen(
     modifier: Modifier = Modifier,
     today: String = todayString(),
     onReservationClick: (Reservation) -> Unit = {},
-    onConfirmationClick: (Reservation) -> Unit = {}
+    onConfirmationClick: (Reservation) -> Unit = {},
+    onMessageClick: (Reservation) -> Unit = {}
 ) {
     var loading by remember { mutableStateOf(true) }
     var allReservations by remember { mutableStateOf<List<Reservation>>(emptyList()) }
@@ -110,7 +114,9 @@ fun MyReservationsScreen(
                         reservation,
                         onClick = { reservationToCancel = reservation },
                         buttonText = "View confirmation",
-                        onButtonClick = { onConfirmationClick(reservation) }
+                        onButtonClick = { onConfirmationClick(reservation) },
+                        secondButtonText = "Message owner",
+                        onSecondButtonClick = { onMessageClick(reservation) }
                     )
                 }
             }
@@ -189,6 +195,8 @@ fun MyReservationsScreen(
  * @param onClick called when the row is tapped
  * @param buttonText text for an optional button under the details; null means no button
  * @param onButtonClick called when that button is tapped
+ * @param secondButtonText text for an optional second button next to it; null means none
+ * @param onSecondButtonClick called when the second button is tapped
  */
 @Composable
 fun ReservationRow(
@@ -196,7 +204,9 @@ fun ReservationRow(
     showEntrant: Boolean = false,
     onClick: () -> Unit = {},
     buttonText: String? = null,
-    onButtonClick: () -> Unit = {}
+    onButtonClick: () -> Unit = {},
+    secondButtonText: String? = null,
+    onSecondButtonClick: () -> Unit = {}
 ) {
     Card(
         modifier = Modifier
@@ -211,11 +221,20 @@ fun ReservationRow(
                 Text(text = "Booked by: " + reservation.entrantName)
             }
             Text(text = "Status: " + reservation.status)
-            // optional button, e.g. "View confirmation" or "Rate / review this stay"
-            if (buttonText != null) {
+            // optional buttons, e.g. "View confirmation", "Message owner"
+            if (buttonText != null || secondButtonText != null) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Button(onClick = onButtonClick) {
-                    Text(buttonText)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (buttonText != null) {
+                        Button(onClick = onButtonClick) {
+                            Text(buttonText)
+                        }
+                    }
+                    if (secondButtonText != null) {
+                        Button(onClick = onSecondButtonClick) {
+                            Text(secondButtonText)
+                        }
+                    }
                 }
             }
         }

@@ -56,6 +56,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import com.example.camp_serve.ui.entrant.messages.ChatScreen
+import com.example.camp_serve.data.FirestoreMessageLogRepo
+import com.example.camp_serve.data.FirestoreMessageRepo
+import com.example.camp_serve.data.MessageLogRepository
+import com.example.camp_serve.data.MessageRepository
+import com.example.camp_serve.model.ROLE_OWNER
 
 /*
  * OwnerApp.kt
@@ -73,7 +79,8 @@ private val formRoutes = setOf(
     "register_campsite",
     "edit_campsite/{campsiteId}",
     CREATE_LOTTERY_ROUTE,
-    "edit_lottery/{lotteryId}"
+    "edit_lottery/{lotteryId}",
+    "owner_messages/{reservationId}"
 )
 
 /**
@@ -96,6 +103,8 @@ fun OwnerApp(
     // id lookup (getEntrantsByIds) is used here, which does not depend on it.
     entrantRepository: EntrantRepository = remember(ownerId) { FirestoreEntrantRepo(ownerId) },
     reservationRepository: ReservationRecordRepository = remember { FirestoreReservationRecordRepo() },
+    messageRepository: MessageRepository = remember { FirestoreMessageRepo() },
+    messageLogRepository: MessageLogRepository = remember { FirestoreMessageLogRepo() },
     monitorDraws: Boolean = true
 ) {
     val navController = rememberNavController()
@@ -249,7 +258,24 @@ fun OwnerApp(
             composable("owner_reservations") {
                 OwnerReservationsScreen(
                     repository = reservationRepository,
-                    ownerId = ownerId
+                    ownerId = ownerId,
+                    onMessageClick = { reservation ->
+                        navController.navigate("owner_messages/" + reservation.id)
+                    }
+                )
+            }
+
+            // chat with the entrant who reserved (US 02.12.01)
+            composable("owner_messages/{reservationId}") { entry ->
+                val reservationId = entry.arguments?.getString("reservationId") ?: ""
+                ChatScreen(
+                    reservationId = reservationId,
+                    viewerRole = ROLE_OWNER,
+                    viewerId = ownerId,
+                    reservationRepository = reservationRepository,
+                    messageRepository = messageRepository,
+                    messageLogRepository = messageLogRepository,
+                    onBack = { navController.popBackStack() }
                 )
             }
         }

@@ -51,6 +51,7 @@ import kotlinx.coroutines.launch
  * @param ownerId the owner's device id
  * @param today today's date as "YYYY-MM-DD" (tests can pass a fixed date)
  * @param onReservationClick called when the owner taps a past or cancelled reservation
+ * @param onMessageClick called when the owner taps "Message entrant" on an active reservation
  */
 @Composable
 fun OwnerReservationsScreen(
@@ -58,7 +59,8 @@ fun OwnerReservationsScreen(
     ownerId: String,
     modifier: Modifier = Modifier,
     today: String = todayString(),
-    onReservationClick: (Reservation) -> Unit = {}
+    onReservationClick: (Reservation) -> Unit = {},
+    onMessageClick: (Reservation) -> Unit = {}
 ) {
     var loading by remember { mutableStateOf(true) }
     var allReservations by remember { mutableStateOf<List<Reservation>>(emptyList()) }
@@ -133,7 +135,10 @@ fun OwnerReservationsScreen(
                             } else {
                                 onReservationClick(reservation)
                             }
-                        }
+
+                        },
+                        buttonText = if (selectedTab == "active") "Message entrant" else null,
+                        onButtonClick = { onMessageClick(reservation) }
                     )
                 }
             }

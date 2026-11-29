@@ -37,7 +37,12 @@ import com.example.camp_serve.ui.entrant.reservations.MyReservationsScreen
 import com.example.camp_serve.ui.entrant.reservations.ReservationConfirmationScreen
 import com.example.camp_serve.ui.entrant.reviews.ReviewScreen
 import kotlin.String
-
+import com.example.camp_serve.ui.entrant.messages.ChatScreen
+import com.example.camp_serve.data.FirestoreMessageLogRepo
+import com.example.camp_serve.data.FirestoreMessageRepo
+import com.example.camp_serve.data.MessageLogRepository
+import com.example.camp_serve.data.MessageRepository
+import com.example.camp_serve.model.ROLE_ENTRANT
 /**
  * Top-level entrant navigation container with a bottom bar for the main destinations.
  *
@@ -51,6 +56,8 @@ import kotlin.String
  * @param alertRepository the entrant's notifications (US 01.03.01); null uses Firestore
  * @param openAlerts open the Alerts screen right away, e.g. from a tapped device notification
  * @param onScannedCampsiteOpened called after navigation handles the scanned campsite ID
+ * @param messageRepository where chat messages are loaded from and sent to (US 01.14.01)
+ * @param messageLogRepository where owner messages are logged for admins
  */
 @Composable
 fun EntrantApp(
@@ -63,7 +70,9 @@ fun EntrantApp(
     startCampsiteId: String? = null,
     alertRepository: AlertRepository? = null,
     openAlerts: Boolean = false,
-    onScannedCampsiteOpened: () -> Unit = {}
+    onScannedCampsiteOpened: () -> Unit = {},
+    messageRepository: MessageRepository = remember { FirestoreMessageRepo() },
+    messageLogRepository: MessageLogRepository = remember { FirestoreMessageLogRepo() }
 ) {
     val navController = rememberNavController()
 
@@ -141,7 +150,8 @@ fun EntrantApp(
 
             // 4. My Reservations Screen (US 01.06.01, US 01.06.02)
             // tapping a past reservation opens the rating and review screen,
-            // "View confirmation" opens the confirmation screen
+            // "View confirmation" opens the confirmation screen,
+            // "Message owner" opens the chat (US 01.14.01)
             composable("my_reservations") {
                 MyReservationsScreen(
                     repository = reservationRepository,
@@ -151,6 +161,9 @@ fun EntrantApp(
                     },
                     onConfirmationClick = { reservation ->
                         navController.navigate("confirmation/" + reservation.id)
+                    },
+                    onMessageClick = { reservation ->
+                        navController.navigate("messages/" + reservation.id)
                     }
                 )
             }
@@ -182,6 +195,20 @@ fun EntrantApp(
                     repository = reservationRepository,
                     reservationId = reservationId,
                     onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            // 7. Chat with the campsite owner (US 01.14.01)
+            composable("messages/{reservationId}") { backStackEntry ->
+                val reservationId = backStackEntry.arguments?.getString("reservationId") ?: ""
+                ChatScreen(
+                    reservationId = reservationId,
+                    viewerRole = ROLE_ENTRANT,
+                    viewerId = entrantId,
+                    reservationRepository = reservationRepository,
+                    messageRepository = messageRepository,
+                    messageLogRepository = messageLogRepository,
+                    onBack = { navController.popBackStack() }
                 )
             }
         }
