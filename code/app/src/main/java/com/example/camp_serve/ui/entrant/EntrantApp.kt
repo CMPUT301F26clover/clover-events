@@ -1,5 +1,6 @@
 package com.example.camp_serve.ui.entrant
 
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,7 +56,8 @@ fun EntrantApp(
     reviewRepository: ReviewRepository = remember { FirestoreReviewRepo() },
     startCampsiteId: String? = null,
     alertRepository: AlertRepository? = null,
-    openAlerts: Boolean = false
+    openAlerts: Boolean = false,
+    onScannedCampsiteOpened: () -> Unit = {}
 ) {
     val navController = rememberNavController()
 
@@ -66,12 +68,10 @@ fun EntrantApp(
     // this entrant's notifications, saved in Firestore (US 01.03.01)
     val alerts = alertRepository ?: remember(entrantId) { NotificationAlertRepo(entrantId) }
 
-    // open the scanned campsite once (not again after the screen rotates)
-    var openedScannedCampsite by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(startCampsiteId) {
-        if (startCampsiteId != null && !openedScannedCampsite) {
-            openedScannedCampsite = true
-            navController.navigate("campsite_detail/$startCampsiteId")
+        if (startCampsiteId != null) {
+            navController.navigate("campsite_detail/${Uri.encode(startCampsiteId)}")
+            onScannedCampsiteOpened()
         }
     }
 

@@ -1,5 +1,6 @@
 package com.example.camp_serve
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -18,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.example.camp_serve.data.DeviceId
 import com.example.camp_serve.data.FirestoreEntrantRepo
+import com.example.camp_serve.data.FirestoreCampsiteRepo
 import com.example.camp_serve.model.UserRole
 import com.example.camp_serve.ui.PromptScreen
 import com.example.camp_serve.ui.admin.AdminApp
@@ -29,14 +31,29 @@ import com.example.camp_serve.service.PushNotifier
 import com.example.camp_serve.ui.entrant.alerts.PushNotificationListener
 
 class MainActivity : ComponentActivity() {
+    private var scannedCampsiteId by mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        CampsiteQrCode.campsiteIdFrom(intent.data?.toString())?.let { scannedCampsiteId = it }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("pendingCampsiteId", scannedCampsiteId)
+        super.onSaveInstanceState(outState)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
         val deviceId = DeviceId(this).get()
-        // set if the app was opened by scanning a campsite QR code (US 02.02.01)
-        val scannedCampsiteId = CampsiteQrCode.campsiteIdFrom(intent?.data?.toString())
+        scannedCampsiteId = if (savedInstanceState != null) {
+            savedInstanceState.getString("pendingCampsiteId")
+        } else {
+            CampsiteQrCode.campsiteIdFrom(intent?.data?.toString())
+        }
         // set if the app was opened by tapping a device notification
         val openAlerts = intent?.getBooleanExtra(PushNotifier.EXTRA_OPEN_ALERTS, false) == true
 
@@ -61,6 +78,12 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
+                    LaunchedEffect(scannedCampsiteId, userRoles) {
+                        if (scannedCampsiteId != null && UserRole.ENTRANT in (userRoles ?: emptySet())) {
+                            selectedRole = UserRole.ENTRANT
+                        }
+                    }
+
                     Box(modifier = Modifier.padding(innerPadding)) {
                         val roles = userRoles
                         when {
@@ -76,6 +99,9 @@ class MainActivity : ComponentActivity() {
                                 // in Firestore
                                 UserRole.ENTRANT -> EntrantApp(
                                     entrantRepository = remember { FirestoreEntrantRepo(deviceId) },
+                                    campsiteRepository = remember { FirestoreCampsiteRepo() },
+                                    startCampsiteId = scannedCampsiteId,
+                                    onScannedCampsiteOpened = { scannedCampsiteId = null },
                                     openAlerts = openAlerts
                                 )
                             }
@@ -89,6 +115,9 @@ class MainActivity : ComponentActivity() {
                             // Default fallback
                             else -> EntrantApp(
                                 entrantRepository = remember { FirestoreEntrantRepo(deviceId) },
+                                campsiteRepository = remember { FirestoreCampsiteRepo() },
+                                startCampsiteId = scannedCampsiteId,
+                                onScannedCampsiteOpened = { scannedCampsiteId = null },
                                 openAlerts = openAlerts
                             )
                         }
