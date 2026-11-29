@@ -28,6 +28,7 @@ import com.example.camp_serve.data.TempEntrantRepo
 import com.example.camp_serve.ui.entrant.alerts.AlertsRoute
 import com.example.camp_serve.ui.entrant.campsites.CampsiteDetailScreen
 import com.example.camp_serve.ui.entrant.campsites.CampsitesScreen
+import com.example.camp_serve.ui.entrant.campsites.ScanCampsiteScreen
 import com.example.camp_serve.ui.entrant.profile.ProfileScreen
 import com.example.camp_serve.ui.entrant.reservations.MyReservationsScreen
 import com.example.camp_serve.ui.entrant.reservations.ReservationConfirmationScreen
@@ -94,6 +95,18 @@ fun EntrantApp(
             CampsitesScreen(
                 navController = navController,
                 repository = campsiteRepository
+            )
+        }
+
+        composable("scan_campsite") {
+            ScanCampsiteScreen(
+                repository = campsiteRepository,
+                onBack = { navController.popBackStack() },
+                onCampsiteFound = { id ->
+                    navController.navigate("campsite_detail/${Uri.encode(id)}") {
+                        popUpTo("scan_campsite") { inclusive = true }
+                    }
+                }
             )
         }
 

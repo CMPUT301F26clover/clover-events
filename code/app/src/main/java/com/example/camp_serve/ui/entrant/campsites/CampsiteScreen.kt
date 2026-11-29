@@ -124,6 +124,13 @@ fun CampsitesScreen(
             Text("Notifications")
         }
 
+        Button(
+            onClick = { navController.navigate("scan_campsite") },
+            modifier = Modifier.padding(start = 16.dp, top = 8.dp)
+        ) {
+            Text("Scan QR code")
+        }
+
         Spacer(modifier = Modifier.height(16.dp))
 
         // Search and filters
