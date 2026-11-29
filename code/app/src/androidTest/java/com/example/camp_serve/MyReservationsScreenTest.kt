@@ -2,6 +2,7 @@ package com.example.camp_serve
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.example.camp_serve.data.TempReservationRecordRepo
@@ -100,13 +101,13 @@ class MyReservationsScreenTest {
         composeTestRule.onNodeWithText("No cancelled reservations.").assertIsDisplayed()
     }
 
-    // navigation: tapping My Reservations on the campsites screen opens it
+    // navigation: tapping Reservations in the bottom bar opens it
     @Test
-    fun campsites_myReservationsButton_opensScreen() {
+    fun bottomBar_reservationsTab_opensScreen() {
         composeTestRule.setContent {
             EntrantApp(reservationRepository = TempReservationRecordRepo())
         }
-        composeTestRule.onNodeWithText("My Reservations").performClick()
+        composeTestRule.onNodeWithContentDescription("Reservations").performClick()
         composeTestRule.onNodeWithText("Active").assertIsDisplayed()
         composeTestRule.onNodeWithText("Past").assertIsDisplayed()
     }
