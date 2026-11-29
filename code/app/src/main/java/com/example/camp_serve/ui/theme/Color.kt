@@ -1,3 +1,4 @@
+// Defines the app's light and dark theme colors.
 package com.example.camp_serve.ui.theme
 
 import androidx.compose.ui.graphics.Color

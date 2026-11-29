@@ -1,3 +1,4 @@
+// Applies the app's Material color scheme and typography.
 package com.example.camp_serve.ui.theme
 
 import android.app.Activity

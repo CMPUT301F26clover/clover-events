@@ -1,3 +1,4 @@
+// Represents a campsite owner's profile and contact details.
 package com.example.camp_serve.model
 
 data class Owner(

@@ -1,3 +1,4 @@
+// Loads and removes campsite images for the administrator.
 package com.example.camp_serve.ui.admin.images
 
 import android.graphics.BitmapFactory

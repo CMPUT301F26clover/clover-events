@@ -1,3 +1,4 @@
+// Displays searchable campsite details and removal controls for administrators.
 package com.example.camp_serve.ui.admin.campsites
 
 import androidx.compose.foundation.Image

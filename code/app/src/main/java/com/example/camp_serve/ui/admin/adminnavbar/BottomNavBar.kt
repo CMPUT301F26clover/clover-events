@@ -1,3 +1,4 @@
+// Provides navigation between the administrator's main screens.
 package com.example.camp_serve.ui.admin.adminnavbar
 
 import androidx.compose.material.icons.Icons
