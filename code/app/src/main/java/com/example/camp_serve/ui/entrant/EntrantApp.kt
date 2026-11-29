@@ -32,7 +32,12 @@ import com.example.camp_serve.ui.entrant.reservations.MyReservationsScreen
 import com.example.camp_serve.ui.entrant.reservations.ReservationConfirmationScreen
 import com.example.camp_serve.ui.entrant.reviews.ReviewScreen
 import kotlin.String
-
+import com.example.camp_serve.ui.entrant.messages.ChatScreen
+import com.example.camp_serve.data.FirestoreMessageLogRepo
+import com.example.camp_serve.data.FirestoreMessageRepo
+import com.example.camp_serve.data.MessageLogRepository
+import com.example.camp_serve.data.MessageRepository
+import com.example.camp_serve.model.ROLE_ENTRANT
 /**
  * Top-level entrant application navigation container.
  *
@@ -53,7 +58,9 @@ fun EntrantApp(
     reservationRepository: ReservationRecordRepository = remember { FirestoreReservationRecordRepo() },
     reviewRepository: ReviewRepository = remember { FirestoreReviewRepo() },
     startCampsiteId: String? = null,
-    alertRepository: AlertRepository? = null
+    alertRepository: AlertRepository? = null,
+    messageRepository: MessageRepository = remember { FirestoreMessageRepo() },
+    messageLogRepository: MessageLogRepository = remember { FirestoreMessageLogRepo() }
 ) {
     val navController = rememberNavController()
 
@@ -117,6 +124,9 @@ fun EntrantApp(
                 },
                 onConfirmationClick = { reservation ->
                     navController.navigate("confirmation/" + reservation.id)
+                },
+                onMessageClick = { reservation ->
+                    navController.navigate("messages/" + reservation.id)
                 }
             )
         }
@@ -148,6 +158,20 @@ fun EntrantApp(
                 repository = reservationRepository,
                 reservationId = reservationId,
                 onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        // 7. Chat with the campsite owner (US 01.14.01)
+        composable("messages/{reservationId}") { backStackEntry ->
+            val reservationId = backStackEntry.arguments?.getString("reservationId") ?: ""
+            ChatScreen(
+                reservationId = reservationId,
+                viewerRole = ROLE_ENTRANT,
+                viewerId = entrantId,
+                reservationRepository = reservationRepository,
+                messageRepository = messageRepository,
+                messageLogRepository = messageLogRepository,
+                onBack = { navController.popBackStack() }
             )
         }
     }
