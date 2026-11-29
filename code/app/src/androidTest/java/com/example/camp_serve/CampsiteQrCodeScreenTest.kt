@@ -1,5 +1,6 @@
 package com.example.camp_serve
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -57,6 +58,22 @@ class CampsiteQrCodeScreenTest {
 
         composeTestRule.onNodeWithContentDescription("QR code for Grande Cache Cookhouse Site")
             .assertDoesNotExist()
+    }
+
+    // successive scans open the corresponding campsite details
+    @Test
+    fun subsequentScannedCampsites_openTheirDetails() {
+        val pendingId = mutableStateOf<String?>("camp-01")
+        composeTestRule.setContent {
+            EntrantApp(
+                lotteryRepository = TestLotteryRepository(),
+                startCampsiteId = pendingId.value,
+                onScannedCampsiteOpened = { pendingId.value = null }
+            )
+        }
+        composeTestRule.onNodeWithText("Grande Cache Cookhouse Site").assertIsDisplayed()
+        composeTestRule.runOnIdle { pendingId.value = "camp-02" }
+        composeTestRule.onNodeWithText("Maligne Ridge").assertIsDisplayed()
     }
 
     // scanning a QR code opens that campsite's details for the entrant
