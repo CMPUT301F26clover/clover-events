@@ -4,6 +4,8 @@ import android.net.Uri
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.camp_serve.data.AlertRepository
 import com.example.camp_serve.data.CampsiteRepository
@@ -72,9 +75,11 @@ fun EntrantApp(
     openAlerts: Boolean = false,
     onScannedCampsiteOpened: () -> Unit = {},
     messageRepository: MessageRepository = remember { FirestoreMessageRepo() },
-    messageLogRepository: MessageLogRepository = remember { FirestoreMessageLogRepo() }
+    messageLogRepository: MessageLogRepository = remember { FirestoreMessageLogRepo() },
+    onSwitchRoles: (() -> Unit)? = null
 ) {
     val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
 
     // this device's id, so we know whose reservations to load
     val context = LocalContext.current
@@ -101,6 +106,11 @@ fun EntrantApp(
 
     Scaffold(
         modifier = modifier,
+        topBar = {
+            if (backStackEntry?.destination?.route == "campsites" && onSwitchRoles != null) {
+                TextButton(onClick = onSwitchRoles) { Text("Switch roles") }
+            }
+        },
         bottomBar = { BottomNavBar(navController) },
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { innerPadding ->

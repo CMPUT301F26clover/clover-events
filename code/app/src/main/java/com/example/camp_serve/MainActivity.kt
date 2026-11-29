@@ -94,7 +94,10 @@ class MainActivity : ComponentActivity() {
                             // Role selected or auto-assigned
                             selectedRole != null -> when (selectedRole!!) {
                                 UserRole.ADMIN -> AdminApp()
-                                UserRole.CAMPSITEOWNER -> OwnerApp(ownerId = deviceId)
+                                UserRole.CAMPSITEOWNER -> OwnerApp(
+                                    ownerId = deviceId,
+                                    onSwitchRoles = if (roles.size > 1) ({ selectedRole = null }) else null
+                                )
                                 // the entrant's profile and notification setting are saved
                                 // in Firestore
                                 UserRole.ENTRANT -> EntrantApp(
@@ -102,7 +105,8 @@ class MainActivity : ComponentActivity() {
                                     campsiteRepository = remember { FirestoreCampsiteRepo() },
                                     startCampsiteId = scannedCampsiteId,
                                     onScannedCampsiteOpened = { scannedCampsiteId = null },
-                                    openAlerts = openAlerts
+                                    openAlerts = openAlerts,
+                                    onSwitchRoles = if (roles.size > 1) ({ selectedRole = null }) else null
                                 )
                             }
                             // User has multiple roles: prompt user to pick one
