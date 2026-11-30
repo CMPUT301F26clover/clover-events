@@ -6,8 +6,8 @@ import java.util.UUID
 /*
  * DeviceId.kt gives each install of the app a unique id, so entrants are
  * identified by their device instead of a username and password (US 01.09.01).
- * Outstanding issues: the id is lost if the app is uninstalled or its data
- * is cleared.
+ * Outstanding issues: the id can be lost after uninstalling the app or clearing
+ * its data unless the app's preferences are restored from backup.
  */
 
 /**

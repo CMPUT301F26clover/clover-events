@@ -3,7 +3,7 @@ package com.example.camp_serve.model
 /**
  * An entrant: someone who joins campsite lotteries
  *
- * Outstanding issues: [id] is a placeholder until device-based sign-in is done.
+ * The app uses its stored device-generated identifier as [id].
  *
  * @property id unique id of the entrant
  * @property name display name

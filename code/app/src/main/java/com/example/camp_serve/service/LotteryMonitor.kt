@@ -11,7 +11,7 @@ import kotlinx.coroutines.Job
  * Call [sync] with the latest list of lotteries. A monitor that stopped (for example
  * because the device went offline) is restarted on the next [sync].
  *
- * Outstanding issue: draws only run while some device is monitoring the lottery.
+ * Outstanding issue: scheduled draws only run while a device monitors the lottery.
  * A server-side scheduler (e.g. a Cloud Function) would make draws happen on time
  * even when no one has the app open.
  *

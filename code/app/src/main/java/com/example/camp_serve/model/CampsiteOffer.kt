@@ -4,8 +4,8 @@ package com.example.camp_serve.model
  * CampsiteOffer.kt
  * What a lottery winner is offered to reserve: a campsite, the stays they can
  * pick from and the rules they must accept (US 01.04.01, 01.04.02, 01.04.03).
- * Outstanding issues: the offer is still sample data; it should be built from
- * the winner's lottery result.
+ * Outstanding issues: Firestore offers contain configured campsite dates, not
+ * availability checked against reservations; online booking is not yet connected.
  */
 
 /**

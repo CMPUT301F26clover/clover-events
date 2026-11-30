@@ -41,7 +41,7 @@ import com.example.camp_serve.ui.entrant.reservations.ReservationConfirmationScr
 import com.example.camp_serve.ui.entrant.reviews.ReviewScreen
 import kotlin.String
 import com.example.camp_serve.data.WinsRepository
-import com.example.camp_serve.data.TempWinsRepo
+import com.example.camp_serve.data.FirestoreWinsRepo
 import com.example.camp_serve.ui.entrant.wins.MyWinsScreen
 import com.example.camp_serve.ui.entrant.reserve.ReserveRoute
 import com.example.camp_serve.data.TempReservationRepo
@@ -83,7 +83,7 @@ fun EntrantApp(
     alertRepository: AlertRepository? = null,
 
 
-    winsRepository: WinsRepository = TempWinsRepo(),
+    winsRepository: WinsRepository = remember { FirestoreWinsRepo() },
     reservationRepositoryMock: ReservationRepository = TempReservationRepo(),
 
     openAlerts: Boolean = false,
@@ -245,6 +245,7 @@ fun EntrantApp(
                 MyWinsScreen(
                     repository = winsRepository,
                     entrantId = entrantId,
+                    bookingEnabled = false,
                     onReserveClick = { offer ->
                         navController.navigate("reserve")
                     }

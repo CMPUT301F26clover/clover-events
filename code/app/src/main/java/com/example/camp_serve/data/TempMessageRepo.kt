@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.map
  * TempMessageRepo.kt
  * A fake MessageRepository that keeps messages in a list.
  * Used in tests and previews so they don't need Firestore.
- * Outstanding issues: data is lost when the app closes (on purpose).
+ * Data is intentionally kept only in memory.
  */
 
 /**

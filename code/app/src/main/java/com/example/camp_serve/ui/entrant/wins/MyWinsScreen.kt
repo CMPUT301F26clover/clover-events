@@ -10,12 +10,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.camp_serve.data.WinsRepository
 import com.example.camp_serve.model.CampsiteOffer
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 /*
  * MyWinsScreen.kt
- * "My Wins" tab: the entrant's lottery wins, with the dates they can book, a Reserve
- * button for each win and a Decline button.
- * Outstanding issues: Decline only hides the win on this screen; it is not saved.
+ * "My Wins" tab: the entrant's lottery wins, configured campsite dates and a
+ * Decline button. The Reserve button is optional.
+ * Outstanding issues: online booking is disabled and dates are not checked
+ * against existing reservations.
  */
 
 /**
@@ -23,25 +26,45 @@ import com.example.camp_serve.model.CampsiteOffer
  *
  * @param repository where the wins are loaded from
  * @param entrantId the entrant's device id
+ * @param bookingEnabled whether reservation is available
  * @param onReserveClick called with the offer when the entrant taps Reserve
  */
 @Composable
 fun MyWinsScreen(
     repository: WinsRepository,
     entrantId: String,
+    bookingEnabled: Boolean = true,
     onReserveClick: (CampsiteOffer) -> Unit
 ) {
     var wins by remember { mutableStateOf<List<CampsiteOffer>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
+    val scope = rememberCoroutineScope()
+    var decliningId by remember { mutableStateOf<String?>(null) }
+    var declineError by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) {
-        wins = repository.getWins(entrantId)
-        loading = false
+    var loadError by remember { mutableStateOf(false) }
+    LaunchedEffect(repository, entrantId) {
+        try {
+            wins = repository.getWins(entrantId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            loadError = true
+        } finally {
+            loading = false
+        }
     }
 
     if (loading) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
+        }
+        return
+    }
+
+    if (loadError) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text("Could not load your wins. Check your connection and reopen this screen.")
         }
         return
     }
@@ -65,30 +88,47 @@ fun MyWinsScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     // #13: View dates available to a winner
-                    Text("Available Dates:", style = MaterialTheme.typography.titleSmall)
+                    Text(if (bookingEnabled) "Available Dates:" else "Campsite dates (availability not checked):", style = MaterialTheme.typography.titleSmall)
                     offer.availableDates.forEach { date ->
-                        Text("• ${date.label}")
+                        Text("• ${if (date.startDate == date.endDate) date.startDate else date.label}")
                     }
 
+                    if (offer.availableDates.isEmpty()) Text("No campsite dates have been set.")
                     Spacer(modifier = Modifier.height(16.dp))
 
+                    if (!bookingEnabled) {
+                        Text("Online booking is not available yet.")
+                    }
+                    declineError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         // #15: Decline a winning opportunity
                         OutlinedButton(
+                            enabled = decliningId == null,
                             onClick = {
-                                // In a real app, we'd launch a coroutine to call repository.declineWin(offer.id)
-                                // For now, we'll just remove it from the local list
-                                wins = wins.filter { it.id != offer.id }
+                                decliningId = offer.id
+                                declineError = null
+                                scope.launch {
+                                    try {
+                                        repository.declineWin(offer.id, entrantId)
+                                        wins = wins.filter { it.id != offer.id }
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (_: Exception) {
+                                        declineError = "Could not decline the offer. Please try again."
+                                    } finally {
+                                        decliningId = null
+                                    }
+                                }
                             }
                         ) {
-                            Text("Decline")
+                            Text(if (decliningId == offer.id) "Declining…" else "Decline")
                         }
 
                         // #14: Choose among multiple wins
-                        Button(onClick = { onReserveClick(offer) }) {
+                        if (bookingEnabled) Button(onClick = { onReserveClick(offer) }) {
                             Text("Reserve")
                         }
                     }

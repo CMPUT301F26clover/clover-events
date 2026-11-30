@@ -44,8 +44,8 @@ import kotlinx.coroutines.launch
  * ReserveScreen.kt
  * The screen a lottery winner uses to pick dates, accept the campsite rules and
  * reserve or decline the spot (US 01.04.01, 01.04.02, 01.04.03).
- * Outstanding issues: the offer is still sample data, not built from the
- * winner's lottery result.
+ * Outstanding issues: the route still loads a sample offer and is not connected
+ * to the selected Firestore win; online booking is disabled in My Wins.
  */
 
 /**
