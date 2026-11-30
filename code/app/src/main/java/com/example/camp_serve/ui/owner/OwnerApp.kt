@@ -36,6 +36,7 @@ import com.example.camp_serve.data.FirestoreOwnerRepo
 import com.example.camp_serve.ui.owner.profile.OwnerProfileScreen
 import com.example.camp_serve.data.FirestoreCampsiteRepo
 import com.example.camp_serve.data.FirestoreEntrantRepo
+import com.example.camp_serve.service.SharedProfileSaver
 import com.example.camp_serve.data.FirestoreLotteryRepo
 import com.example.camp_serve.data.FirestoreNotificationRepo
 import com.example.camp_serve.data.FirestoreReservationRecordRepo
@@ -112,7 +113,8 @@ fun OwnerApp(
     messageLogRepository: MessageLogRepository = remember { FirestoreMessageLogRepo() },
     monitorDraws: Boolean = true,
     onSwitchRoles: (() -> Unit)? = null,
-    ownerRepository: OwnerRepository = remember(ownerId) { FirestoreOwnerRepo(ownerId) }
+    ownerRepository: OwnerRepository = remember(ownerId) { FirestoreOwnerRepo(ownerId) },
+    sharedProfileSaver: SharedProfileSaver? = null
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -139,7 +141,7 @@ fun OwnerApp(
             modifier = Modifier.padding(innerPadding)
         ) {
             composable("owner_profile") {
-                OwnerProfileScreen(repository = ownerRepository)
+                OwnerProfileScreen(repository = ownerRepository, sharedProfileSaver = sharedProfileSaver)
             }
 
             // list of the owner's campsites (US 02.03.01)
