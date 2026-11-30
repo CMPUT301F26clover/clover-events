@@ -30,10 +30,10 @@ import androidx.compose.ui.unit.dp
 import com.example.camp_serve.data.ReservationRecordRepository
 import com.example.camp_serve.data.TempReservationRecordRepo
 import com.example.camp_serve.model.Reservation
-import com.example.camp_serve.model.activeReservations
-import com.example.camp_serve.model.cancelledReservations
-import com.example.camp_serve.model.pastReservations
-import com.example.camp_serve.model.todayString
+import com.example.camp_serve.service.activeReservations
+import com.example.camp_serve.service.cancelledReservations
+import com.example.camp_serve.service.pastReservations
+import com.example.camp_serve.service.todayString
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row

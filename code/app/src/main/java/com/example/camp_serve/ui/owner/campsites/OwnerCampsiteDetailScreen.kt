@@ -31,8 +31,8 @@ import com.example.camp_serve.data.TempCampsiteRepo
 import com.example.camp_serve.model.Campsite
 import com.example.camp_serve.model.Lottery
 import com.example.camp_serve.model.Reservation
-import com.example.camp_serve.model.activeReservations
-import com.example.camp_serve.model.todayString
+import com.example.camp_serve.service.activeReservations
+import com.example.camp_serve.service.todayString
 import com.example.camp_serve.ui.owner.lotteries.LotteryListRow
 import com.example.camp_serve.ui.owner.lotteries.PillButton
 import kotlinx.coroutines.CancellationException
