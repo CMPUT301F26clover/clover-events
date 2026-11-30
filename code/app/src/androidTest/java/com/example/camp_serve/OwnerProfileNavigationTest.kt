@@ -3,8 +3,8 @@ package com.example.camp_serve
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import com.example.camp_serve.data.*
 import com.example.camp_serve.ui.owner.OwnerApp
 import org.junit.Rule
@@ -20,9 +20,9 @@ class OwnerProfileNavigationTest {
                 reservationRepository = TempReservationRecordRepo(), ownerRepository = TempOwnerRepo(),
                 monitorDraws = false)
         }
-        rule.onNodeWithText("Profile").performClick()
+        rule.onNodeWithContentDescription("Profile").tapTab()
         rule.onNodeWithText("Sam Sample").assertIsDisplayed()
-        rule.onNodeWithText("Campsites").performClick()
+        rule.onNodeWithContentDescription("Campsites").tapTab()
         rule.onNodeWithText("Sam Sample").assertDoesNotExist()
     }
 }

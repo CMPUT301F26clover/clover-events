@@ -41,7 +41,7 @@ fun BottomNavBar(navController: NavHostController) {
                 selected = currentRoute == item.route ||
                         (item.route == "campsites" && currentRoute in setOf("campsite_detail/{campsiteId}", "scan_campsite")) ||
                         (item.route == "my_reservations" && currentRoute in setOf("review/{reservationId}", "confirmation/{reservationId}")) ||
-                        (item.route == "my_wins" && currentRoute == "reserve"),
+                        (item.route == "my_wins" && currentRoute == "reserve/{lotteryId}"),
                 onClick = {
                     if (currentRoute != item.route) {
                         navController.navigate(item.route) {

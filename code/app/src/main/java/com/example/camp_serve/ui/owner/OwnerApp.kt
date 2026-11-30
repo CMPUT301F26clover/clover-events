@@ -39,6 +39,7 @@ import com.example.camp_serve.data.FirestoreEntrantRepo
 import com.example.camp_serve.service.SharedProfileSaver
 import com.example.camp_serve.data.FirestoreLotteryRepo
 import com.example.camp_serve.data.FirestoreNotificationRepo
+import com.example.camp_serve.data.NotificationRepository
 import com.example.camp_serve.data.FirestoreReservationRecordRepo
 import com.example.camp_serve.data.LotteryRepository
 import com.example.camp_serve.data.ReservationRecordRepository
@@ -99,6 +100,7 @@ private val formRoutes = setOf(
  * @param entrantRepository used to show entrant names on waitlists
  * @param reservationRepository where reservations for the owner's campsites are loaded from
  * @param monitorDraws whether this app should draw winners when registration closes
+ * @param notificationRepository where the Notifications tab loads what the owner has sent
  */
 @Composable
 fun OwnerApp(
@@ -118,7 +120,8 @@ fun OwnerApp(
     monitorDraws: Boolean = true,
     onSwitchRoles: (() -> Unit)? = null,
     ownerRepository: OwnerRepository = remember(ownerId) { FirestoreOwnerRepo(ownerId) },
-    sharedProfileSaver: SharedProfileSaver? = null
+    sharedProfileSaver: SharedProfileSaver? = null,
+    notificationRepository: NotificationRepository = remember { FirestoreNotificationRepo() }
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -277,7 +280,7 @@ fun OwnerApp(
             // notifications the owner has sent, including draw results
             composable("sent_notifications") {
                 SentNotificationsScreen(
-                    repository = remember { FirestoreNotificationRepo() },
+                    repository = notificationRepository,
                     ownerId = ownerId
                 )
             }

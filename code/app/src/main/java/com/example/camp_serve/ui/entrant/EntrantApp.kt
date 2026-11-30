@@ -28,7 +28,9 @@ import com.example.camp_serve.service.SharedProfileSaver
 import com.example.camp_serve.data.FirestoreReservationRecordRepo
 import com.example.camp_serve.data.FirestoreReviewRepo
 import com.example.camp_serve.data.LotteryRepository
+import com.example.camp_serve.data.FirestoreOwnerRepo
 import com.example.camp_serve.data.NotificationAlertRepo
+import com.example.camp_serve.data.OwnerRepository
 import com.example.camp_serve.data.ReservationRecordRepository
 import com.example.camp_serve.data.ReviewRepository
 import com.example.camp_serve.data.TempCampsiteRepo
@@ -67,6 +69,7 @@ import com.example.camp_serve.model.ROLE_ENTRANT
  * @param reservationRepository where the entrant's reservations are loaded from; by default
  *   cancelling one also sends the entrant a cancellation notification
  * @param winsRepository the entrant's lottery wins, reserved or declined from My Wins
+ * @param ownerRepository looks up campsite owners' names for the campsite details screen
  * @param reviewRepository where the entrant's ratings and reviews are saved
  * @param startCampsiteId id of a campsite to open right away, e.g. from a scanned QR code
  * @param alertRepository the entrant's notifications (US 01.03.01); null uses Firestore
@@ -90,6 +93,8 @@ fun EntrantApp(
 
 
     winsRepository: WinsRepository = remember { FirestoreWinsRepo() },
+    // only getOwnerById is used here, which doesn't depend on the repo's own owner id
+    ownerRepository: OwnerRepository = remember { FirestoreOwnerRepo("owner-lookup") },
 
     openAlerts: Boolean = false,
     onScannedCampsiteOpened: () -> Unit = {},
@@ -173,7 +178,8 @@ fun EntrantApp(
                     navController = navController,
                     repository = campsiteRepository,
                     lotteryRepository = lotteryRepository,
-                    reviewRepository = reviewRepository
+                    reviewRepository = reviewRepository,
+                    ownerRepository = ownerRepository
                 )
             }
 
