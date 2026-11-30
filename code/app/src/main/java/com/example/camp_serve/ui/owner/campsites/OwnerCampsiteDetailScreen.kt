@@ -255,6 +255,7 @@ private fun DetailRow(label: String, value: String) {
     Spacer(modifier = Modifier.height(12.dp))
 }
 
+/** Preview of [OwnerCampsiteDetailScreen] for Android Studio's design view. */
 @Preview(showBackground = true)
 @Composable
 fun OwnerCampsiteDetailScreenPreview() {

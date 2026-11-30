@@ -249,6 +249,7 @@ fun CampsiteDetailScreen(
     }
 }
 
+/** Preview of [CampsiteDetailScreen] for Android Studio's design view. */
 @Preview(showBackground = true)
 @Composable
 fun CampsiteDetailScreenPreview() {

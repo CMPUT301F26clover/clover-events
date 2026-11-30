@@ -4,7 +4,9 @@ import kotlin.random.Random
 
 /*
  * Lottery.kt
- *
+ * The Lottery model: a campsite owner's lottery with its registration and booking
+ * periods, waiting list, winner count and draw results. It checks every rule
+ * (who can join, leave, edit or draw, and when); saving it is LotteryRepository's job.
  */
 
 /**

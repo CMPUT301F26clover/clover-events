@@ -9,6 +9,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
 
+/*
+ * LotteryMonitorTest.kt
+ * Unit tests for LotteryMonitor, which keeps one draw monitor running per unclosed
+ * lottery, and for drawing the right number of winners (everyone if fewer joined).
+ */
+
 class LotteryMonitorTest {
     private fun lottery(id: String) = Lottery(
         id, "owner", listOf(Campsite(id = "site", ownerId = "owner")), 100, 200, 300, 400, 1

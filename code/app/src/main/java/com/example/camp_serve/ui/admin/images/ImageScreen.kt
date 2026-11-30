@@ -48,6 +48,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.camp_serve.R
 
+/**
+ * Admin "Images" tab: every uploaded campsite image, with a Remove button for each.
+ *
+ * @param navController the admin app's navigation controller
+ * @param vm loads and removes the images
+ */
 @Composable
 fun ImagesScreen(navController: NavController, vm: AdminImagesViewModel = viewModel()) {
     ImagesContent(
@@ -233,6 +239,7 @@ private fun ImageRow(
     }
 }
 
+/** Preview of [ImagesScreen] for Android Studio's design view. */
 @Preview(showBackground = true)
 @Composable
 fun ImagesScreenPreview() {

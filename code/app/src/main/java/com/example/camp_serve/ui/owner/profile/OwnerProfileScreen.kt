@@ -22,6 +22,12 @@ import com.example.camp_serve.ui.entrant.profile.isValidEmail
 import com.example.camp_serve.ui.entrant.profile.isValidPhone
 import kotlinx.coroutines.launch
 
+/**
+ * Shows the campsite owner's profile and lets them edit their name, email and phone.
+ *
+ * @param repository where the owner's profile is loaded from and saved to
+ * @param modifier layout modifier for the screen
+ */
 @Composable
 fun OwnerProfileScreen(repository: OwnerRepository, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()

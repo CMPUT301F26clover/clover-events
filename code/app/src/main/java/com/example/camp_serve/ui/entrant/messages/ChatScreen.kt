@@ -253,6 +253,7 @@ private class PreviewMessageLogRepo : MessageLogRepository {
     override suspend fun addMessageLog(log: MessageLog) {}
 }
 
+/** Preview of [ChatScreen] as the campsite owner sees it for Android Studio's design view. */
 @Preview(showBackground = true)
 @Composable
 fun ChatScreenOwnerPreview() {
@@ -266,6 +267,7 @@ fun ChatScreenOwnerPreview() {
     )
 }
 
+/** Preview of [ChatScreen] as the entrant sees it for Android Studio's design view. */
 @Preview(showBackground = true)
 @Composable
 fun ChatScreenEntrantPreview() {

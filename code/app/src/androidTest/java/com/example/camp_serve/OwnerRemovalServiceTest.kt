@@ -14,6 +14,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
+/*
+ * OwnerRemovalServiceTest.kt
+ * Tests for OwnerRemovalService, used when an admin removes a campsite owner: the owner
+ * loses the role and profile, their lotteries and upcoming reservations are cancelled,
+ * and their campsites deleted. Admins can't be removed. Uses fakes and Temp repos.
+ */
+
 class OwnerRemovalServiceTest {
 
     // fake users collection: remembers who lost the owner role

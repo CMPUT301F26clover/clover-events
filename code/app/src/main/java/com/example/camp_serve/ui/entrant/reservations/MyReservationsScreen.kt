@@ -241,6 +241,7 @@ fun ReservationRow(
     }
 }
 
+/** Preview of [MyReservationsScreen] for Android Studio's design view. */
 @Preview(showBackground = true)
 @Composable
 fun MyReservationsScreenPreview() {

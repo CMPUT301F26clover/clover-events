@@ -189,6 +189,7 @@ private fun ConfirmationRow(label: String, value: String) {
     Spacer(modifier = Modifier.height(12.dp))
 }
 
+/** Preview of [ReservationConfirmationScreen] for Android Studio's design view. */
 @Preview(showBackground = true)
 @Composable
 fun ReservationConfirmationScreenPreview() {

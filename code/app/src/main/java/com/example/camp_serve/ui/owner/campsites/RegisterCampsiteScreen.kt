@@ -36,7 +36,6 @@ import kotlinx.coroutines.launch
 
 /*
  * Form for an owner to register a new campsite (US 02.01.01, US 02.01.02).
- * TODO: map location isn't added yet.
  */
 
 /**
@@ -241,6 +240,7 @@ fun parseTags(text: String): List<String> {
     return result
 }
 
+/** Preview of [RegisterCampsiteScreen] for Android Studio's design view. */
 @Preview(showBackground = true)
 @Composable
 fun RegisterCampsiteScreenPreview() {

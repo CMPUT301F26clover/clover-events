@@ -49,6 +49,15 @@ import kotlinx.coroutines.CancellationException
  * Create lottery button. Tapping a lottery opens its details and waitlist.
  */
 
+/**
+ * Lists the owner's lotteries, with a search bar and a Create lottery button.
+ *
+ * @param lotteryRepository where the lotteries are loaded from
+ * @param ownerId the signed-in owner
+ * @param onLotteryClick called when the owner taps a lottery
+ * @param onCreateClick called when the owner taps Create lottery
+ * @param modifier layout modifier for the screen
+ */
 @Composable
 fun LotteriesScreen(
     lotteryRepository: LotteryRepository,

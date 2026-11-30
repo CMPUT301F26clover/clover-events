@@ -17,6 +17,13 @@ import org.junit.Assert.*
 import org.junit.Test
 import kotlin.random.Random
 
+/*
+ * PersistentLotteryDrawServiceTest.kt
+ * Unit tests for draws saved through a LotteryRepository: results are only published
+ * after the save commits, a failed save sends no notifications, redraws return the stored
+ * result, and the monitor reacts to document changes until the lottery closes.
+ */
+
 class PersistentLotteryDrawServiceTest {
     private fun lottery(scale: Long = 1) = Lottery(
         id = "lottery", ownerId = "owner",

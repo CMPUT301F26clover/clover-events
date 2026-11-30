@@ -2,9 +2,8 @@ package com.example.camp_serve.data
 import com.example.camp_serve.model.Campsite
 
 /*
- * Temporary campsite repo with sample data so we can build the owner screens before Firestore is integrated.
- * Data resets when the app closes.
- * TODO: REPLACE WITH FIRESTORE VERSION LATER
+ * In-memory campsite repo with sample data, used by tests and screen previews.
+ * Data resets when the app closes. The running app uses FirestoreCampsiteRepo.
  */
 
 /**

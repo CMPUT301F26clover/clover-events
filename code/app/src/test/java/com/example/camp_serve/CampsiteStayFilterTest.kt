@@ -5,6 +5,13 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/*
+ * CampsiteStayFilterTest.kt
+ * Unit tests for the entrant's stay-date filter (matchesStay): every night of the stay
+ * must be available, the departure day is not needed, and incomplete or invalid ranges
+ * and month boundaries are handled.
+ */
+
 class CampsiteStayFilterTest {
     // Every night must be available; departure day is excluded.
     @Test

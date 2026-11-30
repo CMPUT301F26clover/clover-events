@@ -193,6 +193,7 @@ private fun TabButton(text: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** Preview of [OwnerReservationsScreen] for Android Studio's design view. */
 @Preview(showBackground = true)
 @Composable
 fun OwnerReservationsScreenPreview() {

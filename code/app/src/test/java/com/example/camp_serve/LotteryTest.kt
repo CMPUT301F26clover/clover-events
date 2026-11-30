@@ -5,6 +5,12 @@ import com.example.camp_serve.model.Lottery
 import org.junit.Assert.*
 import org.junit.Test
 
+/*
+ * LotteryTest.kt
+ * Unit tests for the Lottery model: the registration window and capacity, joining,
+ * leaving and rejoining, owner-only updates, and validation of periods and winner counts.
+ */
+
 class LotteryTest {
     private fun lottery(capacity: Int? = null) = Lottery(
         id = "lottery",

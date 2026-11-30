@@ -14,6 +14,12 @@ import com.example.camp_serve.ui.admin.campsites.CampsitesScreen
 import org.junit.Rule
 import org.junit.Test
 
+/*
+ * AdminCampsitesScreenTest.kt
+ * Intent tests for the admin's Campsites screen: listing the sample campsites, searching,
+ * and removing a campsite only after confirming the warning dialog.
+ */
+
 class AdminCampsitesScreenTest {
 
     @get:Rule
