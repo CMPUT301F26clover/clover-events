@@ -11,6 +11,7 @@ import com.example.camp_serve.data.FirestoreCampsiteRepo
 import com.example.camp_serve.model.Campsite
 import kotlinx.coroutines.launch
 
+/** Loads and removes campsites for the administrator. */
 class AdminCampsitesViewModel(
     private val repo: CampsiteRepository = FirestoreCampsiteRepo()
 ) : ViewModel() {

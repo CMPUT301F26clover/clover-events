@@ -30,6 +30,7 @@ import com.example.camp_serve.service.CampsiteQrCode
 import com.example.camp_serve.service.PushNotifier
 import com.example.camp_serve.ui.entrant.alerts.PushNotificationListener
 
+/** Hosts role selection and opens the appropriate app for this device. */
 class MainActivity : ComponentActivity() {
     private var scannedCampsiteId by mutableStateOf<String?>(null)
 

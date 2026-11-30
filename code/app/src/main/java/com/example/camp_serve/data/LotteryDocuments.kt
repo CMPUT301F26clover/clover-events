@@ -6,6 +6,7 @@ import com.example.camp_serve.model.WaitingList
 
 // These are intermediate classes that store lottery data in Firestore. Default values let Firestore load them.
 // The Lottery class handles validation and controls changes.
+/** Firestore representation of a lottery, excluding its waiting list. */
 internal data class LotteryDocument(
     val ownerId: String = "",
     val campsites: List<Campsite> = emptyList(),
@@ -21,6 +22,7 @@ internal data class LotteryDocument(
     val drawNumber: Long = 0
 )
 
+/** Firestore representation of a lottery's waiting list. */
 internal data class WaitingListDocument(
     val lotteryId: String = "",
     val ownerId: String = "",

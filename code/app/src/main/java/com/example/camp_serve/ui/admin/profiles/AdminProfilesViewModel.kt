@@ -14,6 +14,7 @@ import com.example.camp_serve.model.Entrant
 import com.example.camp_serve.model.Owner
 import kotlinx.coroutines.launch
 
+/** Loads and removes entrant and owner profiles for the administrator. */
 class AdminProfilesViewModel(
     private val entrantRepo: EntrantRepository = FirestoreEntrantRepo(entrantId = ""),
     private val ownerRepo: OwnerRepository = FirestoreOwnerRepo(ownerId = "")

@@ -1,5 +1,6 @@
 package com.example.camp_serve.model
 
+/** Identifies the event represented by an entrant alert. */
 enum class AlertType { WON, LOST, RESERVED, CANCELLED, OWNER_NOTIFICATION }
 
 /**
