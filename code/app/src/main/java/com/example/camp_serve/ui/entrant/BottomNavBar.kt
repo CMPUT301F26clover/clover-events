@@ -5,6 +5,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -29,15 +30,17 @@ fun BottomNavBar(navController: NavHostController) {
         NavigationItem("campsites", "Campsites", Icons.Filled.Search),
         NavigationItem("my_reservations", "Reservations", Icons.AutoMirrored.Filled.List),
         NavigationItem("alerts", "Notifications", Icons.Filled.Mail),
-        NavigationItem("profile", "Profile", Icons.Filled.Person)
+        NavigationItem("profile", "Profile", Icons.Filled.Person),
+        NavigationItem("my_wins", "My Wins", Icons.Filled.Star)
     )
 
     NavigationBar {
         items.forEach { item ->
             NavigationBarItem(
                 selected = currentRoute == item.route ||
-                    (item.route == "campsites" && currentRoute in setOf("campsite_detail/{campsiteId}", "scan_campsite")) ||
-                    (item.route == "my_reservations" && currentRoute in setOf("review/{reservationId}", "confirmation/{reservationId}")),
+                        (item.route == "campsites" && currentRoute in setOf("campsite_detail/{campsiteId}", "scan_campsite")) ||
+                        (item.route == "my_reservations" && currentRoute in setOf("review/{reservationId}", "confirmation/{reservationId}")) ||
+                        (item.route == "my_wins" && currentRoute == "reserve"),
                 onClick = {
                     if (currentRoute != item.route) {
                         navController.navigate(item.route) {

@@ -40,12 +40,21 @@ import com.example.camp_serve.ui.entrant.reservations.MyReservationsScreen
 import com.example.camp_serve.ui.entrant.reservations.ReservationConfirmationScreen
 import com.example.camp_serve.ui.entrant.reviews.ReviewScreen
 import kotlin.String
+import com.example.camp_serve.data.WinsRepository
+import com.example.camp_serve.data.TempWinsRepo
+import com.example.camp_serve.ui.entrant.wins.MyWinsScreen
+import com.example.camp_serve.ui.entrant.reserve.ReserveRoute
+import com.example.camp_serve.data.TempReservationRepo
+import com.example.camp_serve.data.ReservationRepository
+
+
 import com.example.camp_serve.ui.entrant.messages.ChatScreen
 import com.example.camp_serve.data.FirestoreMessageLogRepo
 import com.example.camp_serve.data.FirestoreMessageRepo
 import com.example.camp_serve.data.MessageLogRepository
 import com.example.camp_serve.data.MessageRepository
 import com.example.camp_serve.model.ROLE_ENTRANT
+
 /**
  * Top-level entrant navigation container with a bottom bar for the main destinations.
  *
@@ -72,11 +81,17 @@ fun EntrantApp(
     reviewRepository: ReviewRepository = remember { FirestoreReviewRepo() },
     startCampsiteId: String? = null,
     alertRepository: AlertRepository? = null,
+
+
+    winsRepository: WinsRepository = TempWinsRepo(),
+    reservationRepositoryMock: ReservationRepository = TempReservationRepo(),
+
     openAlerts: Boolean = false,
     onScannedCampsiteOpened: () -> Unit = {},
     messageRepository: MessageRepository = remember { FirestoreMessageRepo() },
     messageLogRepository: MessageLogRepository = remember { FirestoreMessageLogRepo() },
     onSwitchRoles: (() -> Unit)? = null
+
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -95,12 +110,14 @@ fun EntrantApp(
         }
     }
 
+
     // open Alerts once when the app was opened from a device notification
     var openedAlerts by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(openAlerts) {
         if (openAlerts && !openedAlerts) {
             openedAlerts = true
             navController.navigate("alerts")
+
         }
     }
 
@@ -221,6 +238,31 @@ fun EntrantApp(
                     onBack = { navController.popBackStack() }
                 )
             }
+
+
+            // 7. My Wins / Invitations Screen (US 01.04.01, US 01.04.02, US 01.04.03)
+            composable("my_wins") {
+                MyWinsScreen(
+                    repository = winsRepository,
+                    entrantId = entrantId,
+                    onReserveClick = { offer ->
+                        navController.navigate("reserve")
+                    }
+                )
+            }
+
+            // 8. Reserve Screen (US 01.04.01, US 01.04.02, US 01.04.03)
+            composable("reserve") {
+                ReserveRoute(
+                    repository = reservationRepositoryMock,
+                    recordRepository = reservationRepository,
+                    entrantId = entrantId,
+                    entrantName = "Entrant Name",
+                    onDone = { navController.popBackStack() }
+                )
+            }
         }
+
+
     }
 }
