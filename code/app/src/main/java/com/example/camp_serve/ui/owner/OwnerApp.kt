@@ -125,7 +125,7 @@ fun OwnerApp(
     Scaffold(
         modifier = modifier,
         topBar = {
-            if (route == "my_campsites" && onSwitchRoles != null) {
+            if (route == "owner_profile" && onSwitchRoles != null) {
                 TextButton(onClick = onSwitchRoles) { Text("Switch roles") }
             }
         },

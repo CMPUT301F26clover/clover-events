@@ -107,7 +107,7 @@ fun EntrantApp(
     Scaffold(
         modifier = modifier,
         topBar = {
-            if (backStackEntry?.destination?.route == "campsites" && onSwitchRoles != null) {
+            if (backStackEntry?.destination?.route == "profile" && onSwitchRoles != null) {
                 TextButton(onClick = onSwitchRoles) { Text("Switch roles") }
             }
         },
