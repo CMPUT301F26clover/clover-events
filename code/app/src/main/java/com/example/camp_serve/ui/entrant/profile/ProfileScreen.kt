@@ -40,6 +40,8 @@ import com.example.camp_serve.R
 import com.example.camp_serve.data.EntrantRepository
 import com.example.camp_serve.model.Entrant
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.text.input.ImeAction
 
@@ -71,6 +73,16 @@ fun ProfileScreen (
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showSaveDialog by remember { mutableStateOf(false) }
     var saveError by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    var saveTakingLong by remember { mutableStateOf(false) }
+
+    LaunchedEffect(saving) {
+        saveTakingLong = false
+        if (saving) {
+            delay(8_000)
+            saveTakingLong = true
+        }
+    }
 
     LaunchedEffect(Unit) {
         try {
@@ -111,6 +123,7 @@ fun ProfileScreen (
 
             OutlinedTextField(
                 value = name,
+                enabled = !saving,
                 onValueChange = { name = it; status = null; saveError = null },
                 label = { Text("Name") },
                 isError = !nameOk,
@@ -121,6 +134,7 @@ fun ProfileScreen (
 
             OutlinedTextField(
                 value = email,
+                enabled = !saving,
                 onValueChange = { email = it; status = null; saveError = null },
                 label = { Text("Email") },
                 isError = !emailOk,
@@ -132,6 +146,7 @@ fun ProfileScreen (
 
             OutlinedTextField(
                 value = phone,
+                enabled = !saving,
                 onValueChange = { phone = it; status = null; saveError = null },
                 label = { Text("Phone (optional)") },
                 isError = !phoneOk,
@@ -142,7 +157,7 @@ fun ProfileScreen (
                 ),
                 keyboardActions = KeyboardActions(
                     onDone = {
-                        if (nameOk && emailOk && phoneOk) showSaveDialog = true
+                        if (!saving && nameOk && emailOk && phoneOk) showSaveDialog = true
                     }
                 ),
                 singleLine = true,
@@ -151,10 +166,14 @@ fun ProfileScreen (
 
             Button(
                 onClick = { showSaveDialog = true },
-                enabled = nameOk && emailOk && phoneOk,
+                enabled = !saving && nameOk && emailOk && phoneOk,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Save changes")
+                Text(if (saving) "Saving…" else "Save changes")
+            }
+
+            if (saving) {
+                Text(if (saveTakingLong) "Still waiting to save. Check your internet connection; changes may sync when connectivity returns." else "Saving your profile…")
             }
 
             saveError?.let {
@@ -163,6 +182,7 @@ fun ProfileScreen (
 
             TextButton(
                 onClick = { editing = false },
+                enabled = !saving,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("Cancel")
@@ -176,6 +196,8 @@ fun ProfileScreen (
                     confirmButton = {
                         TextButton(onClick = {
                             showSaveDialog = false
+                            saving = true
+                            saveError = null
                             scope.launch {
                                 try {
                                     val updated = current.copy(
@@ -187,8 +209,12 @@ fun ProfileScreen (
                                     current = updated
                                     status = "Profile saved successfully"
                                     editing = false
+                                } catch (e: CancellationException) {
+                                    throw e
                                 } catch (e: Exception) {
                                     saveError = "Could not save. Check your connection and try again."
+                                } finally {
+                                    saving = false
                                 }
                             }
                         }) {
