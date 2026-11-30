@@ -9,9 +9,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.camp_serve.data.CampsiteImageStorage
+import com.example.camp_serve.service.CampsiteImageStorage
 import com.example.camp_serve.data.CampsiteRepository
-import com.example.camp_serve.data.FirebaseCampsiteImageStorage
+import com.example.camp_serve.service.FirebaseCampsiteImageStorage
 import com.example.camp_serve.data.FirestoreCampsiteRepo
 import com.example.camp_serve.data.FirestoreOwnerRepo
 import com.example.camp_serve.data.OwnerRepository

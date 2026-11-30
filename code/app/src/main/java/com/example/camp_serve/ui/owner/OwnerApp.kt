@@ -6,6 +6,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -30,6 +31,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.camp_serve.data.CampsiteRepository
 import com.example.camp_serve.data.EntrantRepository
+import com.example.camp_serve.data.OwnerRepository
+import com.example.camp_serve.data.FirestoreOwnerRepo
+import com.example.camp_serve.ui.owner.profile.OwnerProfileScreen
 import com.example.camp_serve.data.FirestoreCampsiteRepo
 import com.example.camp_serve.data.FirestoreEntrantRepo
 import com.example.camp_serve.data.FirestoreLotteryRepo
@@ -107,7 +111,8 @@ fun OwnerApp(
     messageRepository: MessageRepository = remember { FirestoreMessageRepo() },
     messageLogRepository: MessageLogRepository = remember { FirestoreMessageLogRepo() },
     monitorDraws: Boolean = true,
-    onSwitchRoles: (() -> Unit)? = null
+    onSwitchRoles: (() -> Unit)? = null,
+    ownerRepository: OwnerRepository = remember(ownerId) { FirestoreOwnerRepo(ownerId) }
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -120,7 +125,7 @@ fun OwnerApp(
     Scaffold(
         modifier = modifier,
         topBar = {
-            if (route == "my_campsites" && onSwitchRoles != null) {
+            if (route == "owner_profile" && onSwitchRoles != null) {
                 TextButton(onClick = onSwitchRoles) { Text("Switch roles") }
             }
         },
@@ -133,6 +138,10 @@ fun OwnerApp(
             startDestination = "my_campsites",
             modifier = Modifier.padding(innerPadding)
         ) {
+            composable("owner_profile") {
+                OwnerProfileScreen(repository = ownerRepository)
+            }
+
             // list of the owner's campsites (US 02.03.01)
             composable("my_campsites") {
                 MyCampsitesScreen(
@@ -297,7 +306,8 @@ private fun OwnerBottomBar(navController: NavHostController, route: String?) {
         Triple("my_campsites", "Campsites", Icons.Filled.Home),
         Triple("lotteries", "Lotteries", Icons.AutoMirrored.Filled.List),
         Triple("owner_reservations", "Reservations", Icons.Filled.DateRange),
-        Triple("sent_notifications", "Notifications", Icons.Filled.Notifications)
+        Triple("sent_notifications", "Notifications", Icons.Filled.Notifications),
+        Triple("owner_profile", "Profile", Icons.Filled.Person)
     )
     NavigationBar(containerColor = CampPurpleSecondary) {
         items.forEach { (target, label, icon) ->
@@ -306,11 +316,11 @@ private fun OwnerBottomBar(navController: NavHostController, route: String?) {
             var selected = false
             if (target == "lotteries") {
                 selected = current in lotteryRoutes
-            } else if (target == "owner_reservations" || target == "sent_notifications") {
+            } else if (target == "owner_reservations" || target == "sent_notifications" || target == "owner_profile") {
                 selected = current == target
             } else {
                 selected = current !in lotteryRoutes && current != "owner_reservations" &&
-                    current != "sent_notifications"
+                    current != "sent_notifications" && current != "owner_profile"
             }
             NavigationBarItem(
                 selected = selected,

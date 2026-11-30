@@ -19,7 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.camp_serve.data.ReviewRepository
-import com.example.camp_serve.model.MAX_RATING
+import com.example.camp_serve.service.MAX_RATING
 import com.example.camp_serve.model.Review
 
 /*

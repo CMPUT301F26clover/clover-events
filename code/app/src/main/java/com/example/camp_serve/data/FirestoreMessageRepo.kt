@@ -1,7 +1,7 @@
 package com.example.camp_serve.data
 
 import com.example.camp_serve.model.Message
-import com.example.camp_serve.model.messagesForReservation
+import com.example.camp_serve.service.messagesForReservation
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.channels.awaitClose

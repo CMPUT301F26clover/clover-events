@@ -7,7 +7,9 @@ package com.example.camp_serve.model
  * Outstanding issues: none.
  */
 
+/** Sender role used for messages written by an entrant. */
 const val ROLE_ENTRANT = "entrant"
+/** Sender role used for messages written by a campsite owner. */
 const val ROLE_OWNER = "owner"
 
 /**

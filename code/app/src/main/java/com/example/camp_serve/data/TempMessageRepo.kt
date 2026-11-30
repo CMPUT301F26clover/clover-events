@@ -3,7 +3,7 @@ package com.example.camp_serve.data
 import com.example.camp_serve.model.Message
 import com.example.camp_serve.model.ROLE_ENTRANT
 import com.example.camp_serve.model.ROLE_OWNER
-import com.example.camp_serve.model.messagesForReservation
+import com.example.camp_serve.service.messagesForReservation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map

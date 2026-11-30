@@ -47,6 +47,8 @@ interface LotteryRepository {
 
     /** Draws once when due, or advances booking/closed state without another draw. */
     suspend fun advance(id: String, random: Random = Random.Default): Progress
+    suspend fun drawNow(id: String, requesterId: String, random: Random = Random.Default): Progress =
+        throw UnsupportedOperationException("Immediate draws are not supported.")
     suspend fun redraw(id: String, requesterId: String, random: Random = Random.Default): Progress
 
     /** Configuration/state invalidations, including an initial event on subscription. */

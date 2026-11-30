@@ -1,4 +1,4 @@
-package com.example.camp_serve.data
+package com.example.camp_serve.service
 
 import com.google.firebase.storage.FirebaseStorage
 import com.google.firebase.storage.StorageException

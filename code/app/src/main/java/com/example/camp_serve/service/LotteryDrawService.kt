@@ -72,6 +72,11 @@ class LotteryDrawService(
         return publishSaved(progress.lottery, result)
     }
 
+    suspend fun drawNow(lotteryId: String, requesterId: String): LotteryResult {
+        val progress = storage.drawNow(lotteryId, requesterId, random)
+        return publishSaved(progress.lottery, checkNotNull(progress.result))
+    }
+
     /** Creates another saved result, retaining the previous draw in history. */
     suspend fun redraw(lotteryId: String, requesterId: String): LotteryResult {
         val progress = storage.redraw(lotteryId, requesterId, random)

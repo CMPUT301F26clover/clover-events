@@ -15,8 +15,11 @@ import kotlinx.coroutines.tasks.await
  * Represents the role of the user on the device.
  */
 enum class UserRole {
+    /** A person who enters lotteries and makes reservations. */
     ENTRANT,
+    /** An administrator who manages app content. */
     ADMIN,
+    /** An owner who manages campsites and lotteries. */
     CAMPSITEOWNER;
 
     companion object {
@@ -25,7 +28,11 @@ enum class UserRole {
         val DEFAULT_ROLES = setOf(ENTRANT, CAMPSITEOWNER)
 
         /**
-         * Helper to check if a Firestore field value represents true / 1.
+         * Checks whether a Firestore field represents true or one.
+         * Numbers are converted to a long before comparison; strings are trimmed.
+         *
+         * @param value field value to inspect
+         * @return true for a true boolean, a number converting to one, or a string of "1" or "true" (case insensitive)
          */
         fun isFlagTrue(value: Any?): Boolean {
             return when (value) {
@@ -39,6 +46,9 @@ enum class UserRole {
         /**
          * Maps a role string (lowercase/trimmed) to a [UserRole].
          * Defaults to [ENTRANT] for null or unrecognized strings.
+         *
+         * @param roleStr role name to normalize and map
+         * @return the matching role, or [ENTRANT] if no name matches
          */
         fun fromRoleString(roleStr: String?): UserRole {
             return when (roleStr?.lowercase()?.trim()) {
@@ -51,7 +61,11 @@ enum class UserRole {
 
         /**
          * Extracts all assigned [UserRole]s from a Firestore document snapshot based on
-         * `isEntrant`, `isOwner`, and `isAdmin` flags (1 or true).
+         * `isEntrant`, `isOwner`, `isCampsiteOwner`, and `isAdmin` flags.
+         * If no flag is set, the legacy `role` field is used, defaulting to [ENTRANT].
+         *
+         * @param snapshot user document containing the role fields
+         * @return the roles represented by the document
          */
         fun fromDocument(snapshot: DocumentSnapshot): Set<UserRole> {
             val roles = mutableSetOf<UserRole>()
@@ -109,7 +123,8 @@ enum class UserRole {
         }
 
         /**
-         * Same as above, but uses the given Firestore instance.
+         * Loads or creates a device's user document using the given Firestore instance.
+         * Returns [DEFAULT_ROLES] if the lookup or creation fails.
          *
          * @param deviceId ID of the user device
          * @param db the Firestore instance to use
