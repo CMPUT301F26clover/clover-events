@@ -13,12 +13,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapEventsReceiver
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.tileprovider.tilesource.TileSourcePolicy
+import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
@@ -39,11 +41,24 @@ fun CampsiteLocationPicker(
     } else null
     var selected by remember { mutableStateOf(initial) }
     val map = remember {
-        Configuration.getInstance().userAgentValue = context.packageName
+        val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "unknown"
+        Configuration.getInstance().userAgentValue = "CampServe/$version (${context.packageName})"
+        // Keep MAPNIK's download restrictions while using the app's explicit identity.
+        val osmTiles = XYTileSource(
+            "CampServeOSM", 0, 19, 256, ".png",
+            arrayOf("https://tile.openstreetmap.org/"),
+            "© OpenStreetMap contributors",
+            TileSourcePolicy(
+                2,
+                TileSourcePolicy.FLAG_NO_BULK or
+                    TileSourcePolicy.FLAG_NO_PREVENTIVE or
+                    TileSourcePolicy.FLAG_USER_AGENT_MEANINGFUL
+            )
+        )
         MapView(context).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
+            setTileSource(osmTiles)
             setMultiTouchControls(true)
-            controller.setZoom(if (initial == null) 5.0 else 12.0)
+            controller.setZoom(12.0)
             controller.setCenter(initial ?: GeoPoint(53.5461, -113.4938))
         }
     }
@@ -79,7 +94,10 @@ fun CampsiteLocationPicker(
         text = {
             Column {
                 Text("Pan and zoom, then tap the map to place a pin.")
-                AndroidView(factory = { map }, modifier = Modifier.fillMaxWidth().height(360.dp))
+                AndroidView(
+                    factory = { map },
+                    modifier = Modifier.fillMaxWidth().height(360.dp).clipToBounds()
+                )
                 Text("© OpenStreetMap contributors")
                 selected?.let { Text("Selected: %.5f, %.5f".format(it.latitude, it.longitude)) }
             }
