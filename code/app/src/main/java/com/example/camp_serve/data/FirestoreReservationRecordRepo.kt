@@ -1,6 +1,7 @@
 package com.example.camp_serve.data
 
 import com.example.camp_serve.model.Reservation
+import com.example.camp_serve.model.StayNights
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
@@ -70,8 +71,23 @@ class FirestoreReservationRecordRepo : ReservationRecordRepository {
     }
 
     override suspend fun updateStatus(id: String, status: String) {
-        // only change the status field, leave everything else the same
-        reservations.document(id).update("status", status).await()
+        val db = FirebaseFirestore.getInstance()
+        val ref = reservations.document(id)
+        // only change the status field, leave everything else the same; a cancelled or
+        // rejected reservation also frees its booked nights for other winners
+        db.runTransaction { transaction ->
+            val saved = transaction.get(ref)
+            val nights = if (status == "cancelled" || status == "rejected") {
+                StayNights.between(saved.getString("startDate").orEmpty(), saved.getString("endDate").orEmpty())
+            } else emptyList()
+            val campsiteId = saved.getString("campsiteId").orEmpty()
+            val nightRefs = if (campsiteId.isBlank()) emptyList() else nights.map {
+                db.collection(FirestoreWinsRepo.BOOKED_NIGHTS).document("${campsiteId}_$it")
+            }
+            val ours = nightRefs.filter { transaction.get(it).getString("reservationId") == id }
+            transaction.update(ref, "status", status)
+            ours.forEach { transaction.delete(it) }
+        }.await()
     }
 
     /**

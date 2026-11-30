@@ -19,9 +19,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.example.camp_serve.data.DeviceId
-import com.example.camp_serve.data.FirestoreEntrantRepo
 import com.example.camp_serve.data.FirestoreOwnerRepo
 import com.example.camp_serve.service.SharedProfileSaver
+import com.example.camp_serve.data.FirestoreEntrantRepo
 import com.example.camp_serve.data.FirestoreCampsiteRepo
 import com.example.camp_serve.model.UserRole
 import com.example.camp_serve.service.CampsiteQrCode
@@ -112,12 +112,25 @@ class MainActivity : ComponentActivity() {
                                 UserRole.ADMIN -> AdminApp(
                                     onSwitchRoles = if (roles.size > 1) ({ selectedRole = null }) else null
                                 )
-                                UserRole.CAMPSITEOWNER -> OwnerApp(
-                                    ownerId = deviceId,
-                                    ownerRepository = ownerRepository,
-                                    sharedProfileSaver = if (UserRole.ENTRANT in roles) sharedProfileSaver else null,
-                                    onSwitchRoles = if (roles.size > 1) ({ selectedRole = null }) else null
-                                )
+                                UserRole.CAMPSITEOWNER -> {
+                                    // makes sure this owner has a profile, so other owners
+                                    // can find them when inviting owners to a shared lottery
+                                    LaunchedEffect(deviceId) {
+                                        try {
+                                            ownerRepository.getOwner()
+                                        } catch (e: kotlinx.coroutines.CancellationException) {
+                                            throw e
+                                        } catch (_: Exception) {
+                                            // the profile is created next time instead
+                                        }
+                                    }
+                                    OwnerApp(
+                                        ownerId = deviceId,
+                                        ownerRepository = ownerRepository,
+                                        sharedProfileSaver = if (UserRole.ENTRANT in roles) sharedProfileSaver else null,
+                                        onSwitchRoles = if (roles.size > 1) ({ selectedRole = null }) else null
+                                    )
+                                }
                                 UserRole.ENTRANT -> EntrantApp(
                                     entrantRepository = entrantRepository,
                                     sharedProfileSaver = if (UserRole.CAMPSITEOWNER in roles) sharedProfileSaver else null,

@@ -6,7 +6,7 @@ import com.example.camp_serve.model.Reservation
  * TempReservationRecordRepo.kt
  * A fake ReservationRecordRepository that keeps reservations in a list.
  * Used in tests and previews so they don't need Firestore.
- * Not the same as TempReservationRepo, which is for the lottery winner's offer.
+ * Winners reserve through WinsRepository (TempWinsRepo in tests), which saves here.
  * Data is intentionally kept only in memory.
  */
 

@@ -21,6 +21,7 @@ package com.example.camp_serve.model
  * @property endDate last night, as "YYYY-MM-DD"
  * @property status "active", "cancelled" (by the entrant) or "rejected" (by the owner)
  * @property rulesAccepted true if the entrant agreed to the campsite rules
+ * @property lotteryId the lottery win this reservation came from, or empty
  */
 data class Reservation(
     val id: String = "",
@@ -32,5 +33,6 @@ data class Reservation(
     val startDate: String = "",
     val endDate: String = "",
     val status: String = "active",
-    val rulesAccepted: Boolean = false
+    val rulesAccepted: Boolean = false,
+    val lotteryId: String = ""
 )

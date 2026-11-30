@@ -121,6 +121,8 @@ internal fun SentNotificationList(sent: List<SentNotification>) {
 /** Says whether the owner wrote it or the draw sent it on their behalf. */
 fun typeLabel(type: NotificationType): String = when (type) {
     NotificationType.OWNER -> "Waitlist notification"
+    NotificationType.SYSTEM_RESERVED -> "Reservation confirmation (sent automatically)"
+    NotificationType.SYSTEM_CANCELLED -> "Reservation cancellation (sent automatically)"
     NotificationType.SYSTEM_WIN -> "Draw result · winners (sent automatically)"
     NotificationType.SYSTEM_LOSE -> "Draw result · not selected (sent automatically)"
 }

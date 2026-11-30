@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -40,18 +39,16 @@ import kotlinx.coroutines.launch
 /**
  * Loads the entrant's alerts and notification setting, then shows [AlertsScreen].
  * Toggling the switch saves entrant.notificationEnabled (US 01.10.01).
- * Outstanding issues: Reserve is not connected to the Reserve screen yet.
+ * This screen only shows notifications; wins are reserved or declined from My Wins.
  *
  * @param alertRepository where alerts are loaded from
  * @param entrantRepository where the notification opt-out is saved
- * @param onReserve called when the entrant taps Reserve on a winning alert
  */
 @Composable
 fun AlertsRoute(
     alertRepository: AlertRepository,
     entrantRepository: EntrantRepository,
-    modifier: Modifier = Modifier,
-    onReserve: (Alert) -> Unit = {}
+    modifier: Modifier = Modifier
 ) {
     val scope = rememberCoroutineScope()
     var loading by remember { mutableStateOf(true) }
@@ -79,7 +76,6 @@ fun AlertsRoute(
                     entrant = updated
                 }
             },
-            onReserve = onReserve,
             modifier = modifier
         )
     }
@@ -91,7 +87,6 @@ fun AlertsRoute(
  * @param alerts the notifications to show
  * @param notificationsEnabled whether the entrant receives notifications
  * @param onNotificationsToggle called when the entrant flips the switch
- * @param onReserve called when the entrant taps Reserve on a win
  * @param modifier layout modifier for the screen
  */
 @Composable
@@ -99,7 +94,6 @@ fun AlertsScreen(
     alerts: List<Alert>,
     notificationsEnabled: Boolean,
     onNotificationsToggle: (Boolean) -> Unit,
-    onReserve: (Alert) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -127,14 +121,14 @@ fun AlertsScreen(
             Text("No alerts yet.")
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(alerts) { alert -> AlertCard(alert, onReserve) }
+                items(alerts) { alert -> AlertCard(alert) }
             }
         }
     }
 }
 
 @Composable
-private fun AlertCard(alert: Alert, onReserve: (Alert) -> Unit) {
+private fun AlertCard(alert: Alert) {
     val title = when (alert.type) {
         AlertType.WON -> "You won!"
         AlertType.LOST -> "Not selected"
@@ -147,11 +141,6 @@ private fun AlertCard(alert: Alert, onReserve: (Alert) -> Unit) {
             Text(title, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Text(alert.campsite, style = MaterialTheme.typography.titleMedium)
             Text(alert.message, style = MaterialTheme.typography.bodyMedium)
-            if (alert.type == AlertType.WON) {
-                Button(onClick = { onReserve(alert) }, modifier = Modifier.padding(top = 8.dp)) {
-                    Text("Reserve")
-                }
-            }
         }
     }
 }
@@ -163,8 +152,7 @@ private fun AlertsScreenPreview() {
         AlertsScreen(
             alerts = sampleAlerts,
             notificationsEnabled = true,
-            onNotificationsToggle = {},
-            onReserve = {}
+            onNotificationsToggle = {}
         )
     }
 }

@@ -16,8 +16,10 @@ import java.util.Locale
  * - [SYSTEM_WIN]: sent automatically by the draw to a winner
  * - [SYSTEM_LOSE]: sent automatically by the draw to an entrant who was not selected
  * - [OWNER]: a notification the campsite owner wrote to their waitlist
+ * - [SYSTEM_RESERVED]: sent automatically when an entrant's reservation is confirmed
+ * - [SYSTEM_CANCELLED]: sent automatically when a reservation is cancelled or rejected
  */
-enum class NotificationType { SYSTEM_WIN, SYSTEM_LOSE, OWNER }
+enum class NotificationType { SYSTEM_WIN, SYSTEM_LOSE, OWNER, SYSTEM_RESERVED, SYSTEM_CANCELLED }
 
 /**
  * What happened to a notification.

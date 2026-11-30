@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Person
@@ -35,9 +37,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.camp_serve.data.CampsiteRepository
 import com.example.camp_serve.data.EntrantRepository
 import com.example.camp_serve.data.LotteryRepository
+import com.example.camp_serve.data.OwnerRepository
 import com.example.camp_serve.model.Lottery
+import com.example.camp_serve.model.Owner
 import com.example.camp_serve.model.WaitingList
 import com.example.camp_serve.service.NotificationService
 import com.example.camp_serve.ui.theme.CampPurple
@@ -51,11 +56,16 @@ import kotlin.time.Duration.Companion.milliseconds
  * waitlist of entrants with their names and when they joined (US 02.09.01),
  * plus the Edit Lottery option while it can still be edited,
  * and a Notify Waitlist option to notify everyone on it.
+ * Shared lotteries are also shown to invited and partner owners (see SharedLottery.kt);
+ * editing, drawing and notifying stay with the owner who created the lottery.
  */
 
 /**
  * @param onEditClick called when the owner taps Edit Lottery
  * @param notificationService sends waitlist notifications; Notify Waitlist is hidden when null
+ * @param campsiteRepository loads the viewer's campsites when they answer an invitation
+ *   or change their campsites in a shared lottery
+ * @param ownerRepository loads other owners' names for shared lotteries
  */
 @Composable
 fun LotteryDetailScreen(
@@ -66,9 +76,12 @@ fun LotteryDetailScreen(
     onEditClick: (String) -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
-    notificationService: NotificationService? = null
+    notificationService: NotificationService? = null,
+    campsiteRepository: CampsiteRepository? = null,
+    ownerRepository: OwnerRepository? = null
 ) {
     var lottery by remember { mutableStateOf<Lottery?>(null) }
+    var notPartOfIt by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(true) }
     var loadFailed by remember { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
@@ -81,7 +94,9 @@ fun LotteryDetailScreen(
         loadFailed = false
         try {
             lotteryRepository.observeLottery(lotteryId).collect {
-                lottery = it?.takeIf { saved -> saved.ownerId == ownerId }
+                // the creator, partner owners and invited owners can open it
+                lottery = it?.takeIf { saved -> saved.isParticipant(ownerId) || saved.isInvited(ownerId) }
+                notPartOfIt = it != null && lottery == null // e.g. after declining or leaving
                 loading = false
             }
         } catch (e: CancellationException) {
@@ -94,7 +109,22 @@ fun LotteryDetailScreen(
 
     val current = lottery
     val entries: List<WaitingList.Entry> = remember(current) {
-        current?.getWaitingList(ownerId)?.sortedBy { it.timestamp } ?: emptyList()
+        current?.takeIf { it.isParticipant(ownerId) }
+            ?.getWaitingList(ownerId)?.sortedBy { it.timestamp } ?: emptyList()
+    }
+
+    // other owners' names, only needed for shared lotteries
+    var owners by remember { mutableStateOf<List<Owner>>(emptyList()) }
+    val shared = current != null && (current.partnerOwnerIds.isNotEmpty() || current.invitedOwnerIds.isNotEmpty())
+    LaunchedEffect(shared, ownerRepository) {
+        if (!shared || ownerRepository == null) return@LaunchedEffect
+        owners = try {
+            ownerRepository.getAllOwners()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList() // names are optional
+        }
     }
 
     // Look up names only for entrants we haven't seen yet.
@@ -134,9 +164,15 @@ fun LotteryDetailScreen(
                 Text("Could not load the lottery. Check your connection and try again.", color = Color.Gray)
                 TextButton(onClick = { retry++ }) { Text("Retry") }
             }
+            current == null && notPartOfIt -> CenteredMessage("You are not part of this lottery.")
             current == null -> CenteredMessage("Lottery not found.")
+            current.isInvited(ownerId) -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                LotterySummary(current, entries.size, now)
+                SharedLotterySection(current, ownerId, lotteryRepository, campsiteRepository, owners, now)
+            }
             else -> {
                 LotterySummary(current, entries.size, now)
+                SharedLotterySection(current, ownerId, lotteryRepository, campsiteRepository, owners, now)
 
                 Text(
                     text = "Waitlist (${entries.size})",
@@ -168,7 +204,7 @@ fun LotteryDetailScreen(
                 }
 
                 // notify everyone on the waitlist
-                if (notificationService != null) {
+                if (notificationService != null && current.ownerId == ownerId) {
                     NotifyWaitlistSection(current, ownerId, notificationService)
                 }
 
@@ -176,7 +212,9 @@ fun LotteryDetailScreen(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     horizontalArrangement = Arrangement.Center
                 ) {
-                    if (current.isEditable(now)) {
+                    if (current.ownerId != ownerId) {
+                        // partner owners change only their campsites, above
+                    } else if (current.isEditable(now)) {
                         PillButton("Edit Lottery", onClick = { onEditClick(current.id) })
                     } else {
                         Text(

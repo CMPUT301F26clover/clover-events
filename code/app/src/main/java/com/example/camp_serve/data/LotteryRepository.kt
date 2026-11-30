@@ -1,6 +1,7 @@
 // Defines lottery persistence and draw operations.
 package com.example.camp_serve.data
 
+import com.example.camp_serve.model.Campsite
 import com.example.camp_serve.model.Lottery
 import com.example.camp_serve.model.LotteryResult
 import com.example.camp_serve.model.WaitingList
@@ -29,6 +30,7 @@ interface LotteryRepository {
     /**
      * Observes every lottery this owner created, in any state, including each one's
      * waiting list and selection. Emits again when an entrant joins or leaves.
+     * Also includes shared lotteries the owner joined or was invited to.
      * Only call this for the authenticated owner; waiting lists are private to them.
      */
     fun observeLotteriesForOwner(ownerId: String): Flow<List<Lottery>>
@@ -51,6 +53,35 @@ interface LotteryRepository {
     suspend fun drawNow(id: String, requesterId: String, random: Random = Random.Default): Progress =
         throw UnsupportedOperationException("Immediate draws are not supported.")
     suspend fun redraw(id: String, requesterId: String, random: Random = Random.Default): Progress
+
+    /**
+     * An invited owner accepts and lists their campsites in the shared lottery.
+     *
+     * @param id the lottery's id
+     * @param ownerId the invited owner
+     * @param campsites the owner's own campsites to add; at least one
+     */
+    suspend fun acceptInvite(id: String, ownerId: String, campsites: List<Campsite>): Unit =
+        throw UnsupportedOperationException("Shared lotteries are not supported.")
+
+    /**
+     * An invited owner turns down the invitation.
+     *
+     * @param id the lottery's id
+     * @param ownerId the invited owner
+     */
+    suspend fun declineInvite(id: String, ownerId: String): Unit =
+        throw UnsupportedOperationException("Shared lotteries are not supported.")
+
+    /**
+     * A partner owner changes which of their campsites are listed. None removes them.
+     *
+     * @param id the lottery's id
+     * @param ownerId the partner owner
+     * @param campsites the owner's own campsites to keep listed
+     */
+    suspend fun setPartnerCampsites(id: String, ownerId: String, campsites: List<Campsite>): Unit =
+        throw UnsupportedOperationException("Shared lotteries are not supported.")
 
     /** Configuration/state invalidations, including an initial event on subscription. */
     fun observeChanges(id: String): Flow<Unit>

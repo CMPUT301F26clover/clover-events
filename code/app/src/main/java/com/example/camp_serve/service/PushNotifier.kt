@@ -56,6 +56,8 @@ object PushNotifier {
         NotificationType.SYSTEM_WIN -> "You won the lottery!"
         NotificationType.SYSTEM_LOSE -> "Lottery result"
         NotificationType.OWNER -> "Notification from the campsite owner"
+        NotificationType.SYSTEM_RESERVED -> "Reservation confirmed"
+        NotificationType.SYSTEM_CANCELLED -> "Reservation cancelled"
     }
 
     /**

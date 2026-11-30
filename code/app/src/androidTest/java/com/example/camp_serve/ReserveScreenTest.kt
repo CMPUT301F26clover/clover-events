@@ -1,19 +1,26 @@
 package com.example.camp_serve
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import com.example.camp_serve.data.TempEntrantRepo
+import com.example.camp_serve.data.TempReservationRecordRepo
+import com.example.camp_serve.data.TempWinsRepo
 import com.example.camp_serve.data.sampleOffer
+import com.example.camp_serve.model.CampsiteOffer
+import com.example.camp_serve.model.Reservation
 import com.example.camp_serve.model.StayDates
+import com.example.camp_serve.ui.entrant.reserve.ReserveRoute
 import com.example.camp_serve.ui.entrant.reserve.ReserveScreen
+import com.example.camp_serve.ui.entrant.wins.MyWinsScreen
 import com.example.camp_serve.ui.theme.CampserveTheme
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -21,64 +28,125 @@ import org.junit.Test
 
 /*
  * ReserveScreenTest.kt
- * Intent tests for the Reserve screen (US 01.04.01, 01.04.02, 01.04.03).
- * Uses the sample offer so the tests don't need Firestore.
+ * Intent tests for a lottery winner: My Wins showing one card per win, and the Reserve
+ * screen where they choose a campsite (from a multi-campsite lottery) and nights, accept
+ * the rules, then reserve or decline.
+ * Uses TempWinsRepo and TempReservationRecordRepo so the tests don't need Firestore.
  */
 class ReserveScreenTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    // "Reserve" is also the screen title, so match the button by its click action
-    private fun reserveButton() =
-        composeTestRule.onNode(hasText("Reserve") and hasClickAction())
+    private val mountain = sampleOffer.copy(
+        id = "2", campsiteId = "campsite-2", campsite = "Mountain View Site",
+        availableDates = listOf(StayDates("2027-08-01", "2027-08-01"), StayDates("2027-08-02", "2027-08-02"))
+    )
+    private val offers = listOf(sampleOffer, mountain)
 
-    // US 01.04.01: the offer's campsite and stays are shown
-    @Test
-    fun showsCampsiteAndStays() {
+    private fun reserveButton() = composeTestRule.onNodeWithTag("reserve-button")
+
+    private fun showScreen(onReserve: (CampsiteOffer, StayDates) -> Unit = { _, _ -> }, onDecline: () -> Unit = {}) {
         composeTestRule.setContent {
-            CampserveTheme { ReserveScreen(sampleOffer, onReserve = {}, onDecline = {}) }
+            CampserveTheme { ReserveScreen(offers, onReserve = onReserve, onDecline = onDecline) }
         }
-        composeTestRule.onNodeWithText("Lakeview Campsite").assertExists()
-        composeTestRule.onNodeWithText("2027-07-04 to 2027-07-06").assertExists()
     }
 
-    // US 01.04.02: Reserve needs a stay and accepted rules
+    // every campsite in the win can be chosen; its free nights then show
     @Test
-    fun reserveStaysDisabledUntilStayChosenAndRulesAccepted() {
-        composeTestRule.setContent {
-            CampserveTheme { ReserveScreen(sampleOffer, onReserve = {}, onDecline = {}) }
-        }
+    fun showsEveryCampsiteThenTheChosenCampsitesNights() {
+        showScreen()
+        composeTestRule.onNodeWithText("Choose a campsite").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Lakeview Campsite").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Mountain View Site").assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag("campsite-campsite-2").performClick()
+        composeTestRule.onNodeWithTag("night-2027-08-01").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("night-2027-07-04").assertDoesNotExist()
+    }
+
+    // Reserve needs a campsite, nights and accepted rules
+    @Test
+    fun reserveStaysDisabledUntilEverythingIsChosen() {
+        showScreen()
         reserveButton().performScrollTo().assertIsNotEnabled()
 
-        composeTestRule.onAllNodes(isSelectable())[0].performClick()
-        reserveButton().assertIsNotEnabled()
+        composeTestRule.onNodeWithTag("campsite-campsite-1").performClick()
+        composeTestRule.onNodeWithTag("night-2027-07-04").performClick()
+        reserveButton().performScrollTo().assertIsNotEnabled()
 
         composeTestRule.onNode(isToggleable()).performScrollTo().performClick()
         reserveButton().assertIsEnabled()
     }
 
-    // US 01.04.02: reserving passes back the stay that was chosen
+    // the first and last night tapped become the stay
     @Test
-    fun reservePassesChosenStay() {
-        var reserved: StayDates? = null
-        composeTestRule.setContent {
-            CampserveTheme { ReserveScreen(sampleOffer, onReserve = { reserved = it }, onDecline = {}) }
-        }
-        composeTestRule.onAllNodes(isSelectable())[1].performClick()
+    fun reservePassesTheChosenCampsiteAndNights() {
+        var reserved: Pair<CampsiteOffer, StayDates>? = null
+        showScreen(onReserve = { offer, stay -> reserved = offer to stay })
+
+        composeTestRule.onNodeWithTag("campsite-campsite-1").performClick()
+        composeTestRule.onNodeWithTag("night-2027-07-04").performClick()
+        composeTestRule.onNodeWithTag("night-2027-07-06").performClick()
+        composeTestRule.onNodeWithText("Lakeview Campsite · 2027-07-04 to 2027-07-06 · 3 nights · \$195")
+            .performScrollTo().assertIsDisplayed()
         composeTestRule.onNode(isToggleable()).performScrollTo().performClick()
         reserveButton().performScrollTo().performClick()
 
-        assertEquals(StayDates("2027-07-11", "2027-07-13"), reserved)
+        assertEquals("campsite-1", reserved?.first?.campsiteId)
+        assertEquals(StayDates("2027-07-04", "2027-07-06"), reserved?.second)
     }
 
-    // US 01.04.03: declining needs nothing chosen
+    // declining needs nothing chosen
     @Test
     fun declineWorksWithoutChoosingAnything() {
         var declined = false
-        composeTestRule.setContent {
-            CampserveTheme { ReserveScreen(sampleOffer, onReserve = {}, onDecline = { declined = true }) }
-        }
+        showScreen(onDecline = { declined = true })
         composeTestRule.onNodeWithText("Decline").performScrollTo().performClick()
         assertTrue(declined)
+    }
+
+    // the whole flow: reserving saves the reservation so it shows under My Reservations
+    @Test
+    fun reservingSavesTheReservation() {
+        val records = TempReservationRecordRepo()
+        val wins = TempWinsRepo(offers = offers, records = records)
+        var saved: Reservation? = null
+        composeTestRule.setContent {
+            CampserveTheme {
+                ReserveRoute(
+                    winsRepository = wins,
+                    lotteryId = "lottery-1",
+                    entrantId = "winner",
+                    entrantRepository = TempEntrantRepo(),
+                    onReserved = { saved = it }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("campsite-campsite-2").performClick()
+        composeTestRule.onNodeWithTag("night-2027-08-01").performClick()
+        composeTestRule.onNode(isToggleable()).performScrollTo().performClick()
+        reserveButton().performScrollTo().performClick()
+
+        composeTestRule.waitUntil(timeoutMillis = 5_000) { saved != null }
+        assertEquals("Mountain View Site", saved?.campsiteName)
+        val mine = runBlocking { records.getReservationsForEntrant("winner") }
+        assertEquals(listOf("2027-08-01"), mine.map { it.startDate })
+    }
+
+    // My Wins shows one card per win, listing every campsite in it
+    @Test
+    fun myWins_showsOneCardPerWin() {
+        var opened: String? = null
+        composeTestRule.setContent {
+            CampserveTheme {
+                MyWinsScreen(repository = TempWinsRepo(offers = offers), entrantId = "winner",
+                    onReserveClick = { opened = it })
+            }
+        }
+
+        composeTestRule.onNodeWithText("Lakeview Campsite, Mountain View Site").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Choose campsite and dates").performClick()
+        assertEquals("lottery-1", opened)
     }
 }
