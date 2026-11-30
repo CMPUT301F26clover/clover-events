@@ -61,6 +61,7 @@ fun RegisterCampsiteScreen(
     var location by remember { mutableStateOf("") }
     var latitude by remember { mutableStateOf("") }
     var longitude by remember { mutableStateOf("") }
+    var showMap by remember { mutableStateOf(false) }
     var description by remember { mutableStateOf("") }
     var occupancy by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
@@ -71,6 +72,19 @@ fun RegisterCampsiteScreen(
     var saving by remember { mutableStateOf(false) }
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) selectedImage = uri.toString()
+    }
+
+    if (showMap) {
+        CampsiteLocationPicker(
+            latitude = latitude.toDoubleOrNull(),
+            longitude = longitude.toDoubleOrNull(),
+            onDismiss = { showMap = false },
+            onSelect = { lat, lon ->
+                latitude = lat.toString()
+                longitude = lon.toString()
+                showMap = false
+            }
+        )
     }
 
     Column(
@@ -98,6 +112,10 @@ fun RegisterCampsiteScreen(
             label = { Text("Location *") },
             modifier = Modifier.fillMaxWidth()
         )
+
+        Button(onClick = { showMap = true }, enabled = !saving) {
+            Text("Choose location on map")
+        }
 
         OutlinedTextField(
             value = latitude,
