@@ -17,6 +17,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.camp_serve.R
 import com.example.camp_serve.data.OwnerRepository
+import com.example.camp_serve.service.SharedProfileSaver
+import kotlinx.coroutines.CancellationException
 import com.example.camp_serve.model.Owner
 import com.example.camp_serve.ui.entrant.profile.isValidEmail
 import com.example.camp_serve.ui.entrant.profile.isValidPhone
@@ -29,7 +31,7 @@ import kotlinx.coroutines.launch
  * @param modifier layout modifier for the screen
  */
 @Composable
-fun OwnerProfileScreen(repository: OwnerRepository, modifier: Modifier = Modifier) {
+fun OwnerProfileScreen(repository: OwnerRepository, modifier: Modifier = Modifier, sharedProfileSaver: SharedProfileSaver? = null) {
     val scope = rememberCoroutineScope()
     var owner by remember { mutableStateOf<Owner?>(null) }
     var loading by remember { mutableStateOf(true) }
@@ -67,12 +69,15 @@ fun OwnerProfileScreen(repository: OwnerRepository, modifier: Modifier = Modifie
                         saving = true
                         scope.launch {
                             try {
-                                repository.updateOwner(updated)
+                                if (sharedProfileSaver != null) sharedProfileSaver.saveOwner(updated)
+                                else repository.updateOwner(updated)
                                 owner = updated
                                 editing = false
                                 error = null
+                            } catch (e: CancellationException) {
+                                throw e
                             } catch (e: Exception) {
-                                error = "Could not save. Check your connection and try again."
+                                error = if (sharedProfileSaver != null) "Could not update both profiles. One may have been saved; please try again." else "Could not save. Check your connection and try again."
                             } finally { saving = false }
                         }
                     },

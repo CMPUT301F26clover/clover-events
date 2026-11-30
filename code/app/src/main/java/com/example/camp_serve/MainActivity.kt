@@ -19,6 +19,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.example.camp_serve.data.DeviceId
+import com.example.camp_serve.data.FirestoreEntrantRepo
+import com.example.camp_serve.data.FirestoreOwnerRepo
+import com.example.camp_serve.service.SharedProfileSaver
 import com.example.camp_serve.data.FirestoreCampsiteRepo
 import com.example.camp_serve.data.FirestoreEntrantRepo
 import com.example.camp_serve.model.UserRole
@@ -67,6 +70,11 @@ class MainActivity : ComponentActivity() {
                     var userRoles by remember { mutableStateOf<Set<UserRole>?>(null) }
                     var selectedRole by remember { mutableStateOf<UserRole?>(null) }
                     var entrantRemoved by remember { mutableStateOf(false) }
+                    val entrantRepository = remember(deviceId) { FirestoreEntrantRepo(deviceId) }
+                    val ownerRepository = remember(deviceId) { FirestoreOwnerRepo(deviceId) }
+                    val sharedProfileSaver = remember(entrantRepository, ownerRepository) {
+                        SharedProfileSaver(entrantRepository, ownerRepository)
+                    }
 
                     // device notifications for this entrant, whichever view is open
                     PushNotificationListener(deviceId)
@@ -107,10 +115,13 @@ class MainActivity : ComponentActivity() {
                                 )
                                 UserRole.CAMPSITEOWNER -> OwnerApp(
                                     ownerId = deviceId,
+                                    ownerRepository = ownerRepository,
+                                    sharedProfileSaver = if (UserRole.ENTRANT in roles) sharedProfileSaver else null,
                                     onSwitchRoles = if (roles.size > 1) ({ selectedRole = null }) else null
                                 )
                                 UserRole.ENTRANT -> EntrantApp(
-                                    entrantRepository = remember { FirestoreEntrantRepo(deviceId) },
+                                    entrantRepository = entrantRepository,
+                                    sharedProfileSaver = if (UserRole.CAMPSITEOWNER in roles) sharedProfileSaver else null,
                                     campsiteRepository = remember { FirestoreCampsiteRepo() },
                                     startCampsiteId = scannedCampsiteId,
                                     onScannedCampsiteOpened = { scannedCampsiteId = null },

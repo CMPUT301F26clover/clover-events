@@ -1,3 +1,4 @@
+// Lets an owner choose campsite coordinates on a map.
 package com.example.camp_serve.ui.owner.campsites
 
 import androidx.compose.foundation.layout.Column
@@ -13,18 +14,29 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapEventsReceiver
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.tileprovider.tilesource.TileSourcePolicy
+import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 
-/** Lets an owner tap a map to select coordinates for a campsite. */
+/**
+ * Lets an owner select campsite coordinates by tapping the map.
+ * A valid initial coordinate is shown with a pin; otherwise the map opens near Edmonton
+ * with no location selected.
+ *
+ * @param latitude initial latitude, or null if no location is selected
+ * @param longitude initial longitude, or null if no location is selected
+ * @param onDismiss called when the picker is dismissed without selecting a location
+ * @param onSelect called with the selected latitude and longitude when confirmed
+ */
 @Composable
 fun CampsiteLocationPicker(
     latitude: Double?,
@@ -39,11 +51,24 @@ fun CampsiteLocationPicker(
     } else null
     var selected by remember { mutableStateOf(initial) }
     val map = remember {
-        Configuration.getInstance().userAgentValue = context.packageName
+        val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "unknown"
+        Configuration.getInstance().userAgentValue = "CampServe/$version (${context.packageName})"
+        // Keep MAPNIK's download restrictions while using the app's explicit identity.
+        val osmTiles = XYTileSource(
+            "CampServeOSM", 0, 19, 256, ".png",
+            arrayOf("https://tile.openstreetmap.org/"),
+            "© OpenStreetMap contributors",
+            TileSourcePolicy(
+                2,
+                TileSourcePolicy.FLAG_NO_BULK or
+                    TileSourcePolicy.FLAG_NO_PREVENTIVE or
+                    TileSourcePolicy.FLAG_USER_AGENT_MEANINGFUL
+            )
+        )
         MapView(context).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
+            setTileSource(osmTiles)
             setMultiTouchControls(true)
-            controller.setZoom(if (initial == null) 5.0 else 12.0)
+            controller.setZoom(12.0)
             controller.setCenter(initial ?: GeoPoint(53.5461, -113.4938))
         }
     }
@@ -79,7 +104,10 @@ fun CampsiteLocationPicker(
         text = {
             Column {
                 Text("Pan and zoom, then tap the map to place a pin.")
-                AndroidView(factory = { map }, modifier = Modifier.fillMaxWidth().height(360.dp))
+                AndroidView(
+                    factory = { map },
+                    modifier = Modifier.fillMaxWidth().height(360.dp).clipToBounds()
+                )
                 Text("© OpenStreetMap contributors")
                 selected?.let { Text("Selected: %.5f, %.5f".format(it.latitude, it.longitude)) }
             }

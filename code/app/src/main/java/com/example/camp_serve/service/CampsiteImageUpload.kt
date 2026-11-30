@@ -51,3 +51,29 @@ suspend fun registerCampsite(
     val imageUrl = imageUri?.let { imageUpload.upload(it) } ?: ""
     repository.addCampsite(campsite.copy(imageUrl = imageUrl))
 }
+
+/**
+ * Saves edited campsite details with the existing, replaced, or removed image.
+ * Uploads happen before the campsite update, so an upload failure leaves it unchanged.
+ * A newly uploaded image can remain in storage if the subsequent update fails.
+ *
+ * @param campsite edited campsite with its current image URL
+ * @param imageUri replacement image URI, or null to keep the current image
+ * @param removeImage whether to remove the current image
+ * @param repository repository used to update the campsite
+ * @param imageUpload uploader used for a replacement image
+ */
+suspend fun updateCampsiteImage(
+    campsite: Campsite,
+    imageUri: String?,
+    removeImage: Boolean,
+    repository: CampsiteRepository,
+    imageUpload: CampsiteImageUpload
+) {
+    val imageUrl = when {
+        imageUri != null -> imageUpload.upload(imageUri)
+        removeImage -> ""
+        else -> campsite.imageUrl
+    }
+    repository.updateCampsite(campsite.copy(imageUrl = imageUrl))
+}

@@ -1,3 +1,4 @@
+// Defines storage operations for notification logs.
 package com.example.camp_serve.data
 
 import com.example.camp_serve.model.NotificationLog

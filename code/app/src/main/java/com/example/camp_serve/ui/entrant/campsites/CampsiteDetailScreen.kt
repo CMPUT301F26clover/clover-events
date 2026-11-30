@@ -1,3 +1,4 @@
+// Displays details for a selected campsite.
 package com.example.camp_serve.ui.entrant.campsites
 
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,8 @@ import com.example.camp_serve.data.TempCampsiteRepo
 import com.example.camp_serve.model.Campsite
 import com.example.camp_serve.data.ReviewRepository
 import com.example.camp_serve.ui.entrant.reviews.CampsiteReviewsSection
+import com.example.camp_serve.ui.campsites.CampsitePhoto
+import com.example.camp_serve.ui.owner.campsites.formatAvailableDates
 
 /**
  * Screen that displays detailed information for a selected campsite.
@@ -111,6 +114,11 @@ fun CampsiteDetailScreen(
                 )
             } else {
                 val site = campsite!!
+
+                if (site.imageUrl.isNotBlank()) {
+                    CampsitePhoto(site.imageUrl, modifier = Modifier.fillMaxWidth().height(200.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
 
                 // Main Info Card
                 Card(
@@ -209,14 +217,14 @@ fun CampsiteDetailScreen(
                 // Availability
                 if (site.availableDates.isNotEmpty()) {
                     Text(
-                        text = "Available Dates",
+                        text = "Available Nights",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF715CAA)
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = site.availableDates.joinToString(", "),
+                        text = formatAvailableDates(site.availableDates),
                         fontSize = 14.sp,
                         color = Color.DarkGray
                     )

@@ -1,3 +1,4 @@
+// Defines the repository contract for campsite owner profiles.
 package com.example.camp_serve.data
 
 import com.example.camp_serve.model.Owner

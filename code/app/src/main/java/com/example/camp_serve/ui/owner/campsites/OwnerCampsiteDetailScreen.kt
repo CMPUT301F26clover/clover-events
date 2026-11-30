@@ -38,6 +38,7 @@ import com.example.camp_serve.service.LotteryDrawService
 import com.example.camp_serve.service.NotificationService
 import com.example.camp_serve.service.activeReservations
 import com.example.camp_serve.service.todayString
+import com.example.camp_serve.ui.campsites.CampsitePhoto
 import com.example.camp_serve.ui.owner.lotteries.LotteryListRow
 import com.example.camp_serve.ui.owner.lotteries.PillButton
 import kotlinx.coroutines.CancellationException
@@ -49,7 +50,7 @@ import kotlinx.coroutines.launch
  * Has an Edit button that will open the edit screen (US 02.01.03), a Create Lottery
  * button (US 02.04.01), the dates already booked (US 02.06.01) and a list of
  * this campsite's lotteries.
- * TODO: show the map location, and image when those are added.
+ * TODO: show the map location.
  */
 
 /**
@@ -187,6 +188,11 @@ fun OwnerCampsiteDetailScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            if (site.imageUrl.isNotBlank()) {
+                CampsitePhoto(site.imageUrl, modifier = Modifier.fillMaxWidth().height(200.dp))
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
             DetailRow("Location", site.location)
             DetailRow("Max occupancy", site.maxOccupancy.toString() + " guests")
             DetailRow("Price per night", "$" + site.price)
@@ -198,7 +204,7 @@ fun OwnerCampsiteDetailScreen(
                 DetailRow("Tags", site.tags.joinToString(", "))
             }
             if (site.availableDates.isNotEmpty()) {
-                DetailRow("Available dates", site.availableDates.joinToString(", "))
+                DetailRow("Available nights", formatAvailableDates(site.availableDates))
             }
 
             // booked dates, only if we were given a reservation repository (US 02.06.01)

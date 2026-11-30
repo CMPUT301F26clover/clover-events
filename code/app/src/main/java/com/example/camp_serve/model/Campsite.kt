@@ -1,3 +1,4 @@
+// Defines the campsite data model.
 package com.example.camp_serve.model
 
 /**
@@ -17,7 +18,7 @@ package com.example.camp_serve.model
  * @property latitude map latitude
  * @property longitude map longitude
  * @property imageUrl link to the campsite image, empty if none
- * @property availableDates date of when campsite is open, in the "YYYY-MM-DD" format.
+ * @property availableDates available nights as individual dates in "YYYY-MM-DD" format.
  */
 data class Campsite(
     val id: String = "",
