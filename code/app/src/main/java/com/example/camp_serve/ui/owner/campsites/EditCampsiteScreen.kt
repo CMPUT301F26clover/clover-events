@@ -1,5 +1,7 @@
 package com.example.camp_serve.ui.owner.campsites
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,13 +30,18 @@ import androidx.compose.ui.unit.dp
 import com.example.camp_serve.data.CampsiteRepository
 import com.example.camp_serve.data.TempCampsiteRepo
 import com.example.camp_serve.model.Campsite
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import com.example.camp_serve.service.CampsiteImageUpload
+import com.example.camp_serve.service.FirebaseCampsiteImageUpload
+import com.example.camp_serve.service.updateCampsiteImage
+import com.example.camp_serve.ui.campsites.CampsitePhoto
 
 /*
  * EditCampsiteScreen.kt
  * Lets an owner change the details of one of their campsites (US 02.01.03, US 02.01.02).
  * Uses the same checks as the register form (CampsiteValidation.kt).
- * TODO: editing image and available dates isn't added yet.
+ * TODO: editing available dates isn't added yet.
  */
 
 /**
@@ -46,6 +53,7 @@ import kotlinx.coroutines.launch
  * @param modifier layout modifier for the form
  * @param onSaved called after the changes are saved
  * @param onCancel called when the owner leaves without saving
+ * @param imageUpload uploads a replacement image
  */
 @Composable
 fun EditCampsiteScreen(
@@ -53,7 +61,8 @@ fun EditCampsiteScreen(
     campsiteId: String,
     modifier: Modifier = Modifier,
     onSaved: () -> Unit = {},
-    onCancel: () -> Unit = {}
+    onCancel: () -> Unit = {},
+    imageUpload: CampsiteImageUpload = remember { FirebaseCampsiteImageUpload() }
 ) {
     val scope = rememberCoroutineScope()
 
@@ -66,6 +75,15 @@ fun EditCampsiteScreen(
     var latitude by remember { mutableStateOf("") }
     var longitude by remember { mutableStateOf("") }
     var showMap by remember { mutableStateOf(false) }
+    var selectedImage by remember { mutableStateOf<String?>(null) }
+    var removeImage by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            selectedImage = uri.toString()
+            removeImage = false
+        }
+    }
     var description by remember { mutableStateOf("") }
     var occupancy by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
@@ -191,6 +209,20 @@ fun EditCampsiteScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            val imageToShow = selectedImage ?: original!!.imageUrl.takeUnless { removeImage }
+            if (!imageToShow.isNullOrBlank()) {
+                CampsitePhoto(imageToShow, modifier = Modifier.fillMaxWidth().height(180.dp))
+            }
+            Button(onClick = { imagePicker.launch("image/*") }, enabled = !saving) {
+                Text(if (imageToShow.isNullOrBlank()) "Select image" else "Change image")
+            }
+            if (!imageToShow.isNullOrBlank()) {
+                Button(onClick = {
+                    selectedImage = null
+                    removeImage = true
+                }, enabled = !saving) { Text("Remove image") }
+            }
+
             // show the error message if there is one
             if (error != "") {
                 Text(text = error, color = MaterialTheme.colorScheme.error)
@@ -200,13 +232,13 @@ fun EditCampsiteScreen(
 
             Row {
                 // cancel leaves without saving, so the campsite stays the same
-                Button(onClick = onCancel) {
+                Button(onClick = onCancel, enabled = !saving) {
                     Text("Cancel")
                 }
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                Button(onClick = {
+                Button(enabled = !saving, onClick = {
                     if (!isValidText(name)) {
                         error = "Name is required"
                     } else if (!isValidText(location)) {
@@ -233,9 +265,18 @@ fun EditCampsiteScreen(
                             rules = rules.trim(),
                             tags = parseTags(tags)
                         )
+                        saving = true
                         scope.launch {
-                            repository.updateCampsite(updated)
-                            onSaved()
+                            try {
+                                updateCampsiteImage(updated, selectedImage, removeImage, repository, imageUpload)
+                                onSaved()
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                error = "Could not save campsite or upload image. Please try again."
+                            } finally {
+                                saving = false
+                            }
                         }
                     }
                 }) {

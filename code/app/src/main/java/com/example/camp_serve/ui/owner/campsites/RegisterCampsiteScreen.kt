@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.example.camp_serve.service.CampsiteImageUpload
 import com.example.camp_serve.service.FirebaseCampsiteImageUpload
 import com.example.camp_serve.service.registerCampsite
+import com.example.camp_serve.ui.campsites.CampsitePhoto
 import com.example.camp_serve.data.CampsiteRepository
 import com.example.camp_serve.data.TempCampsiteRepo
 import com.example.camp_serve.model.Campsite
@@ -170,6 +171,7 @@ fun RegisterCampsiteScreen(
             Text(if (selectedImage == null) "Select image" else "Change image")
         }
         if (selectedImage != null) {
+            CampsitePhoto(selectedImage!!, modifier = Modifier.fillMaxWidth().height(180.dp))
             Text("Image selected")
             Button(onClick = { selectedImage = null }, enabled = !saving) {
                 Text("Remove image")
