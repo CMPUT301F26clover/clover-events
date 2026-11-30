@@ -1,3 +1,4 @@
+// Tests keeping, replacing, and removing campsite images.
 package com.example.camp_serve
 
 import com.example.camp_serve.data.TempCampsiteRepo

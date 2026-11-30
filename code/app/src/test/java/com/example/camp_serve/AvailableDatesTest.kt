@@ -1,3 +1,4 @@
+// Tests availability range conversion, validation, and search matching.
 package com.example.camp_serve
 
 import com.example.camp_serve.ui.owner.campsites.expandAvailableDates

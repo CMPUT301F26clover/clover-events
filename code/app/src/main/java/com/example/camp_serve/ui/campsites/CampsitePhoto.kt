@@ -1,3 +1,4 @@
+// Displays selected and saved campsite photos.
 package com.example.camp_serve.ui.campsites
 
 import android.graphics.BitmapFactory

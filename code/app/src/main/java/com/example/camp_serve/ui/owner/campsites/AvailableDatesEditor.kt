@@ -1,3 +1,4 @@
+// Lets owners manage campsite availability as date ranges.
 package com.example.camp_serve.ui.owner.campsites
 
 import android.app.DatePickerDialog
