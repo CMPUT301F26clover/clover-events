@@ -204,7 +204,7 @@ fun OwnerCampsiteDetailScreen(
                 DetailRow("Tags", site.tags.joinToString(", "))
             }
             if (site.availableDates.isNotEmpty()) {
-                DetailRow("Available dates", site.availableDates.joinToString(", "))
+                DetailRow("Available nights", formatAvailableDates(site.availableDates))
             }
 
             // booked dates, only if we were given a reservation repository (US 02.06.01)

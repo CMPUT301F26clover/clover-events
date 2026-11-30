@@ -68,6 +68,9 @@ fun RegisterCampsiteScreen(
     var price by remember { mutableStateOf("") }
     var rules by remember { mutableStateOf("") }
     var tags by remember { mutableStateOf("") }
+    var availableDates by remember { mutableStateOf<List<String>>(emptyList()) }
+    var rangeStart by remember { mutableStateOf("") }
+    var rangeEnd by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     var selectedImage by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
@@ -167,6 +170,12 @@ fun RegisterCampsiteScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
+        AvailableDatesEditor(
+            dates = availableDates, onDatesChange = { availableDates = it },
+            start = rangeStart, onStartChange = { rangeStart = it },
+            end = rangeEnd, onEndChange = { rangeEnd = it }, enabled = !saving
+        )
+
         Button(onClick = { imagePicker.launch("image/*") }, enabled = !saving) {
             Text(if (selectedImage == null) "Select image" else "Change image")
         }
@@ -202,6 +211,8 @@ fun RegisterCampsiteScreen(
                     error = "Latitude must be a number between -90 and 90"
                 } else if (!isValidLongitude(longitude)) {
                     error = "Longitude must be a number between -180 and 180"
+                } else if (rangeStart.isNotEmpty() || rangeEnd.isNotEmpty()) {
+                    error = "Add the selected date range before saving."
                 } else if (!isValidOccupancy(occupancy)) {
                     error = "Max occupancy must be a whole number, at least 1"
                 } else if (!isValidPrice(price)) {
@@ -219,7 +230,8 @@ fun RegisterCampsiteScreen(
                         maxOccupancy = occupancy.trim().toInt(),
                         price = price.trim().toDouble(),
                         rules = rules.trim(),
-                        tags = parseTags(tags)
+                        tags = parseTags(tags),
+                        availableDates = availableDates
                     )
                     saving = true
                     scope.launch {

@@ -41,7 +41,6 @@ import com.example.camp_serve.ui.campsites.CampsitePhoto
  * EditCampsiteScreen.kt
  * Lets an owner change the details of one of their campsites (US 02.01.03, US 02.01.02).
  * Uses the same checks as the register form (CampsiteValidation.kt).
- * TODO: editing available dates isn't added yet.
  */
 
 /**
@@ -89,6 +88,9 @@ fun EditCampsiteScreen(
     var price by remember { mutableStateOf("") }
     var rules by remember { mutableStateOf("") }
     var tags by remember { mutableStateOf("") }
+    var availableDates by remember { mutableStateOf<List<String>>(emptyList()) }
+    var rangeStart by remember { mutableStateOf("") }
+    var rangeEnd by remember { mutableStateOf("") }
 
     // error message to show, empty means no error
     var error by remember { mutableStateOf("") }
@@ -99,6 +101,7 @@ fun EditCampsiteScreen(
         if (campsite != null) {
             original = campsite
             name = campsite.name
+            availableDates = campsite.availableDates
             location = campsite.location
             latitude = campsite.latitude.toString()
             longitude = campsite.longitude.toString()
@@ -209,6 +212,12 @@ fun EditCampsiteScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            AvailableDatesEditor(
+                dates = availableDates, onDatesChange = { availableDates = it },
+                start = rangeStart, onStartChange = { rangeStart = it },
+                end = rangeEnd, onEndChange = { rangeEnd = it }, enabled = !saving
+            )
+
             val imageToShow = selectedImage ?: original!!.imageUrl.takeUnless { removeImage }
             if (!imageToShow.isNullOrBlank()) {
                 CampsitePhoto(imageToShow, modifier = Modifier.fillMaxWidth().height(180.dp))
@@ -247,6 +256,8 @@ fun EditCampsiteScreen(
                         error = "Latitude must be a number between -90 and 90"
                     } else if (!isValidLongitude(longitude)) {
                         error = "Longitude must be a number between -180 and 180"
+                    } else if (rangeStart.isNotEmpty() || rangeEnd.isNotEmpty()) {
+                        error = "Add the selected date range before saving."
                     } else if (!isValidOccupancy(occupancy)) {
                         error = "Max occupancy must be a whole number, at least 1"
                     } else if (!isValidPrice(price)) {
@@ -263,7 +274,8 @@ fun EditCampsiteScreen(
                             maxOccupancy = occupancy.trim().toInt(),
                             price = price.trim().toDouble(),
                             rules = rules.trim(),
-                            tags = parseTags(tags)
+                            tags = parseTags(tags),
+                            availableDates = availableDates
                         )
                         saving = true
                         scope.launch {
