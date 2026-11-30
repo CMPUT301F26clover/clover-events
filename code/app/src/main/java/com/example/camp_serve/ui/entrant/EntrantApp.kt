@@ -32,6 +32,12 @@ import com.example.camp_serve.ui.entrant.reservations.MyReservationsScreen
 import com.example.camp_serve.ui.entrant.reservations.ReservationConfirmationScreen
 import com.example.camp_serve.ui.entrant.reviews.ReviewScreen
 import kotlin.String
+import com.example.camp_serve.data.WinsRepository
+import com.example.camp_serve.data.TempWinsRepo
+import com.example.camp_serve.ui.entrant.wins.MyWinsScreen
+import com.example.camp_serve.ui.entrant.reserve.ReserveRoute
+import com.example.camp_serve.data.TempReservationRepo
+import com.example.camp_serve.data.ReservationRepository
 
 /**
  * Top-level entrant application navigation container.
@@ -53,7 +59,10 @@ fun EntrantApp(
     reservationRepository: ReservationRecordRepository = remember { FirestoreReservationRecordRepo() },
     reviewRepository: ReviewRepository = remember { FirestoreReviewRepo() },
     startCampsiteId: String? = null,
-    alertRepository: AlertRepository? = null
+    alertRepository: AlertRepository? = null,
+
+    winsRepository: WinsRepository = TempWinsRepo(),
+    reservationRepositoryMock: ReservationRepository = TempReservationRepo()
 ) {
     val navController = rememberNavController()
 
@@ -75,7 +84,7 @@ fun EntrantApp(
 
     NavHost(
         navController = navController,
-        startDestination = "campsites",
+        startDestination = "my_wins",
         modifier = modifier
     ) {
         // 1. Campsites List Screen
@@ -150,5 +159,29 @@ fun EntrantApp(
                 onBackClick = { navController.popBackStack() }
             )
         }
+
+        // 7. My Wins / Invitations Screen (US 01.04.01, US 01.04.02, US 01.04.03)
+        composable("my_wins") {
+            MyWinsScreen(
+                repository = winsRepository,
+                entrantId = entrantId,
+                onReserveClick = { offer ->
+                    navController.navigate("reserve")
+                }
+            )
+        }
+
+        // 8. Reserve Screen (US 01.04.01, US 01.04.02, US 01.04.03)
+        composable("reserve") {
+            ReserveRoute(
+                repository = reservationRepositoryMock,
+                recordRepository = reservationRepository,
+                entrantId = entrantId,
+                entrantName = "Entrant Name",
+                onDone = { navController.popBackStack() }
+            )
+        }
+
+
     }
 }

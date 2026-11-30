@@ -3,6 +3,7 @@ package com.example.camp_serve.ui.entrant
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -26,7 +27,8 @@ fun BottomNavBar(navController: NavHostController) {
         items.forEach { item ->
             NavigationBarItem(
                 selected = currentRoute == item.route ||
-                    (item.route == "campsites" && currentRoute == "campsite_detail/{campsiteId}"),
+                        (item.route == "campsites" && currentRoute == "campsite_detail/{campsiteId}") ||
+                        (item.route == "my_wins" && currentRoute == "reserve"),
                 onClick = {
                     if (currentRoute != item.route) {
                         navController.navigate(item.route) {
