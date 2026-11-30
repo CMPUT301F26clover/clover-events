@@ -1,6 +1,9 @@
 // Displays and edits the entrant profile.
 package com.example.camp_serve.ui.entrant.profile
 
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,7 +42,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.camp_serve.R
 import com.example.camp_serve.data.EntrantRepository
+import com.example.camp_serve.service.CampsiteImageStorage
+import com.example.camp_serve.service.FirebaseCampsiteImageStorage
+import com.example.camp_serve.service.FirebaseProfileImageUpload
+import com.example.camp_serve.service.ProfileImageUpload
 import com.example.camp_serve.service.SharedProfileSaver
+import com.example.camp_serve.service.updateProfileImage
+import com.example.camp_serve.ui.campsites.CampsitePhoto
 import com.example.camp_serve.model.Entrant
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
@@ -51,18 +60,27 @@ import androidx.compose.ui.text.input.ImeAction
  * Entrant profile screen. Shows the profile first (name, email, phone).
  * "Edit" switches to a form for changing name, email and phone (US 01.07.03).
  * "Delete Profile" asks for confirmation, then deletes the profile (US 01.08.01).
- * Outstanding issues: the app policy link is not implemented, and deleting a
- * profile does not navigate away from the deletion message.
+ * The profile picture can be added, changed or removed, each after a confirmation
+ * prompt (US 01.08.02). "App policy and guidelines" opens the policy screen and
+ * "< Back" returns to the profile (US 01.11.01).
+ * Outstanding issues: deleting a profile does not navigate away from the deletion
+ * message.
  *
  * @param repository where the profile is loaded from and saved to
  * @param onProfileDeleted called after the profile has been deleted
+ * @param sharedProfileSaver saves name, email and phone to both the entrant and owner
+ *     profiles; null saves only the entrant
+ * @param imageUpload uploads a new profile picture to Firebase Storage
+ * @param imageStorage downloads and deletes profile pictures in Firebase Storage
  */
 @Composable
 fun ProfileScreen (
     repository: EntrantRepository,
     modifier: Modifier = Modifier,
     onProfileDeleted : () -> Unit = {},
-    sharedProfileSaver: SharedProfileSaver? = null
+    sharedProfileSaver: SharedProfileSaver? = null,
+    imageUpload: ProfileImageUpload = remember { FirebaseProfileImageUpload() },
+    imageStorage: CampsiteImageStorage = remember { FirebaseCampsiteImageStorage() }
 ) {
     val scope = rememberCoroutineScope()
     var loading by remember { mutableStateOf(true) }
@@ -78,6 +96,14 @@ fun ProfileScreen (
     var saveError by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     var saveTakingLong by remember { mutableStateOf(false) }
+    var showPolicy by remember { mutableStateOf(false) }
+    // content URI of a newly picked picture, waiting for the entrant to confirm the upload
+    var pendingPhoto by remember { mutableStateOf<String?>(null) }
+    var showRemovePhotoDialog by remember { mutableStateOf(false) }
+    var photoBusy by remember { mutableStateOf(false) }
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) pendingPhoto = uri.toString()
+    }
 
     LaunchedEffect(saving) {
         saveTakingLong = false
@@ -104,7 +130,11 @@ fun ProfileScreen (
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("Your profile has been deleted.\n You have been signed out.")
         }
-    }  else if (editing) {
+    } else if (showPolicy) {
+        // the system back button also returns to the profile
+        BackHandler { showPolicy = false }
+        AppPolicyScreen(onBack = { showPolicy = false }, modifier = modifier)
+    } else if (editing) {
         // if in editing mode
 
         val nameOk = name.isNotBlank()
@@ -249,14 +279,34 @@ fun ProfileScreen (
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Image(
-                painter = painterResource(R.drawable.blank_profile_picture),
-                contentDescription = "Profile picture",
-                contentScale = ContentScale.Crop,
+            ProfilePhoto(
+                imageUrl = current.imageUrl,
+                storage = imageStorage,
                 modifier = Modifier
                     .size(120.dp)
                     .clip(CircleShape)
             )
+
+            // add / change / remove the profile picture (US 01.08.02)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(
+                    onClick = { photoPicker.launch("image/*") },
+                    enabled = !photoBusy
+                ) {
+                    Text(if (current.imageUrl.isBlank()) "Add photo" else "Change photo")
+                }
+                if (current.imageUrl.isNotBlank()) {
+                    TextButton(
+                        onClick = { showRemovePhotoDialog = true },
+                        enabled = !photoBusy
+                    ) {
+                        Text("Remove photo", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+            if (photoBusy) {
+                Text("Updating your picture…")
+            }
 
             Text(
                 text = current.name,
@@ -310,6 +360,11 @@ fun ProfileScreen (
                 TextButton(onClick = { showDeleteDialog = true }) {
                     Text("Delete Profile", color = MaterialTheme.colorScheme.error)
                 }
+
+                // US 01.11.01
+                TextButton(onClick = { showPolicy = true }) {
+                    Text("App policy and guidelines >>")
+                }
             }
 
             if (showDeleteDialog) {
@@ -320,6 +375,16 @@ fun ProfileScreen (
                     confirmButton = {
                         TextButton(onClick = {
                             scope.launch {
+                                // the picture is deleted too, but a failure here must not block the delete
+                                if (current.imageUrl.isNotBlank()) {
+                                    try {
+                                        imageStorage.delete(current.imageUrl)
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (e: Exception) {
+                                        // leave the file; the profile is still deleted
+                                    }
+                                }
                                 repository.deleteEntrant(current.id)
                                 showDeleteDialog = false
                                 deleted = true
@@ -332,6 +397,92 @@ fun ProfileScreen (
                     dismissButton = {
                         TextButton(onClick = { showDeleteDialog = false }) {
                             Text("Cancel")
+                        }
+                    }
+                )
+            }
+
+            // confirm before uploading the picture that was just picked
+            val picked = pendingPhoto
+            if (picked != null) {
+                AlertDialog(
+                    onDismissRequest = { pendingPhoto = null },
+                    title = { Text("Use this photo?") },
+                    text = {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            CampsitePhoto(
+                                source = picked,
+                                modifier = Modifier.size(120.dp).clip(CircleShape)
+                            )
+                            Text("This will be your new profile picture.")
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            pendingPhoto = null
+                            photoBusy = true
+                            status = null
+                            scope.launch {
+                                try {
+                                    current = updateProfileImage(
+                                        current, picked, false, repository, imageUpload, imageStorage
+                                    )
+                                    status = "Profile picture updated"
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    status = "Could not update your picture. Check your connection and try again."
+                                } finally {
+                                    photoBusy = false
+                                }
+                            }
+                        }) {
+                            Text("Upload")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { pendingPhoto = null }) {
+                            Text("Cancel")
+                        }
+                    }
+                )
+            }
+
+            // confirm before removing the picture
+            if (showRemovePhotoDialog) {
+                AlertDialog(
+                    onDismissRequest = { showRemovePhotoDialog = false },
+                    title = { Text("Remove profile picture?") },
+                    text = { Text("Your picture will go back to the default profile picture.") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            showRemovePhotoDialog = false
+                            photoBusy = true
+                            status = null
+                            scope.launch {
+                                try {
+                                    current = updateProfileImage(
+                                        current, null, true, repository, imageUpload, imageStorage
+                                    )
+                                    status = "Profile picture removed"
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    status = "Could not remove your picture. Check your connection and try again."
+                                } finally {
+                                    photoBusy = false
+                                }
+                            }
+                        }) {
+                            Text("Yes, remove")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showRemovePhotoDialog = false }) {
+                            Text("Keep it")
                         }
                     }
                 )
