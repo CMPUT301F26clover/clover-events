@@ -39,28 +39,39 @@ class Lottery(
     /** Lifecycle state; OPEN also includes the period before registration starts. */
     enum class State { OPEN, DRAWN, BOOKING, CLOSED }
 
+    /** Campsites included in this lottery. */
     var campsites: List<Campsite> = campsites.toList()
         private set
+    /** Inclusive registration start in Unix epoch milliseconds. */
     var registrationStart: Long = registrationStart
         private set
+    /** Exclusive scheduled registration end in Unix epoch milliseconds. */
     var registrationEnd: Long = registrationEnd
         private set
+    /** Inclusive booking start in Unix epoch milliseconds. */
     var bookingStart: Long = bookingStart
         private set
+    /** Exclusive booking end in Unix epoch milliseconds. */
     var bookingEnd: Long = bookingEnd
         private set
+    /** Maximum winners selected per draw. */
     var winnerCount: Int = winnerCount
         private set
+    /** Maximum registrations, or null for no limit. */
     var waitlistCapacity: Int? = waitlistCapacity
         private set
+    /** Current lifecycle state. */
     var state: State = State.OPEN
         private set
 
+    /** Number of completed draws, including redraws. */
     var drawNumber: Long = 0
         private set
 
+    /** Entrant IDs selected in the latest draw. */
     var winnerIds: List<String> = emptyList()
         private set
+    /** Entrant IDs not selected in the latest draw. */
     var loserIds: List<String> = emptyList()
         private set
 

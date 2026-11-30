@@ -63,6 +63,12 @@ fun List<Notification>.newestFirst(): List<Notification> = sortedByDescending { 
  * One row on the owner's sent notifications screen: everything sent
  * in one go, e.g. one waitlist notification or the win notices from one draw.
  *
+ * @property batchId identifier shared by the grouped notifications
+ * @property type notification category
+ * @property lotteryId identifier of the associated lottery
+ * @property campsiteName names of the associated campsites
+ * @property message notification text
+ * @property sentAt latest send time in Unix epoch milliseconds
  * @property recipients number of entrants it was delivered to
  * @property optedOut number of entrants skipped because they turned notifications off
  */
@@ -98,6 +104,9 @@ fun List<Notification>.toSentNotifications(): List<SentNotification> =
 /**
  * Short relative time like the storyboard: "Just now", "5m ago", "2h ago", "3d ago",
  * then the date for anything older than a week.
+ * @param then notification time in Unix epoch milliseconds
+ * @param now current time in Unix epoch milliseconds
+ * @return a relative time or a localized date
  */
 fun timeAgo(then: Long, now: Long = System.currentTimeMillis()): String {
     val minutes = (now - then).coerceAtLeast(0) / 60_000
@@ -119,6 +128,7 @@ fun timeAgo(then: Long, now: Long = System.currentTimeMillis()): String {
  * @param alreadyShown ids already shown or skipped on this device
  * @param since only notifications sent at or after this time are shown, so a new
  *   install does not pop up every old notification
+ * @return eligible notifications in chronological order
  */
 fun pendingPushes(
     notifications: List<Notification>,
