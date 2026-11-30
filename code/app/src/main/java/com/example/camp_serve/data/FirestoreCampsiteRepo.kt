@@ -35,7 +35,7 @@ class FirestoreCampsiteRepo(
         for (doc in result.documents) {
             val campsite = doc.toObject(Campsite::class.java)
             if (campsite != null) {
-                list.add(campsite)
+                list.add(if (campsite.id.isBlank()) campsite.copy(id = doc.id) else campsite)
             }
         }
         return list
@@ -53,7 +53,7 @@ class FirestoreCampsiteRepo(
         for (doc in result.documents) {
             val campsite = doc.toObject(Campsite::class.java)
             if (campsite != null) {
-                list.add(campsite)
+                list.add(if (campsite.id.isBlank()) campsite.copy(id = doc.id) else campsite)
             }
         }
         return list
@@ -67,7 +67,8 @@ class FirestoreCampsiteRepo(
      */
     override suspend fun getCampsite(id: String): Campsite? {
         val doc = campsites.document(id).get().await()
-        return doc.toObject(Campsite::class.java)
+        val campsite = doc.toObject(Campsite::class.java) ?: return null
+        return if (campsite.id.isBlank()) campsite.copy(id = doc.id) else campsite
     }
 
     /**
