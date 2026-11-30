@@ -45,6 +45,7 @@ import com.example.camp_serve.data.ReservationRecordRepository
 import com.example.camp_serve.service.LotteryDrawService
 import com.example.camp_serve.service.LotteryMonitor
 import com.example.camp_serve.service.NotificationService
+import com.example.camp_serve.service.ReservationNotices
 import com.example.camp_serve.ui.owner.campsites.EditCampsiteScreen
 import com.example.camp_serve.ui.owner.campsites.MyCampsitesScreen
 import com.example.camp_serve.ui.owner.campsites.OwnerCampsiteDetailScreen
@@ -108,7 +109,10 @@ fun OwnerApp(
     // FirestoreEntrantRepo needs an id for its own profile methods; only the
     // id lookup (getEntrantsByIds) is used here, which does not depend on it.
     entrantRepository: EntrantRepository = remember(ownerId) { FirestoreEntrantRepo(ownerId) },
-    reservationRepository: ReservationRecordRepository = remember { FirestoreReservationRecordRepo() },
+    // rejecting a reservation also notifies the entrant
+    reservationRepository: ReservationRecordRepository = remember {
+        ReservationNotices(FirestoreReservationRecordRepo())
+    },
     messageRepository: MessageRepository = remember { FirestoreMessageRepo() },
     messageLogRepository: MessageLogRepository = remember { FirestoreMessageLogRepo() },
     monitorDraws: Boolean = true,
@@ -227,6 +231,7 @@ fun OwnerApp(
                     campsiteRepository = repository,
                     ownerId = ownerId,
                     preselectedCampsiteId = entry.arguments?.getString("campsiteId"),
+                    ownerRepository = ownerRepository,
                     // "Publish & View Lottery": replace the form with the new lottery's page
                     onCreated = { lotteryId ->
                         navController.navigate("lottery_detail/$lotteryId") {
@@ -247,7 +252,10 @@ fun OwnerApp(
                     lotteryId = lotteryId,
                     onEditClick = { navController.navigate("edit_lottery/$it") },
                     onBackClick = { navController.popBackStack() },
-                    notificationService = remember { NotificationService() }
+                    notificationService = remember { NotificationService() },
+                    // shared lotteries: invitations and partner campsites
+                    campsiteRepository = repository,
+                    ownerRepository = ownerRepository
                 )
             }
 
@@ -260,7 +268,8 @@ fun OwnerApp(
                     ownerId = ownerId,
                     lotteryId = lotteryId,
                     onSaved = { navController.popBackStack() },
-                    onCancel = { navController.popBackStack() }
+                    onCancel = { navController.popBackStack() },
+                    ownerRepository = ownerRepository
                 )
             }
 

@@ -231,8 +231,10 @@ fun OwnerCampsiteDetailScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     lotteries.forEach { lottery ->
-                        LotteryListRow(lottery, onClick = { onLotteryClick(lottery) })
-                        if (lottery.state == Lottery.State.OPEN &&
+                        LotteryListRow(lottery, onClick = { onLotteryClick(lottery) }, viewerId = ownerId)
+                        // only the owner who created a shared lottery can draw it
+                        if (lottery.ownerId == ownerId &&
+                            lottery.state == Lottery.State.OPEN &&
                             System.currentTimeMillis() >= lottery.registrationStart &&
                             System.currentTimeMillis() < lottery.bookingEnd) {
                             OutlinedButton(enabled = !drawing, onClick = { selectedDraw = lottery }) {

@@ -5,7 +5,7 @@ import com.example.camp_serve.model.Reservation
 /*
  * ReservationRecordRepository.kt
  * Everything the app can do with saved reservations (lists, cancel, reject).
- * Separate from ReservationRepository, which handles the lottery winner's offer.
+ * Winners make reservations through WinsRepository; this handles them afterwards.
  * Outstanding issues: none.
  */
 

@@ -13,6 +13,7 @@ import com.example.camp_serve.model.Notification
 import com.example.camp_serve.model.NotificationLog
 import com.example.camp_serve.model.NotificationStatus
 import com.example.camp_serve.model.NotificationType
+import com.example.camp_serve.model.Reservation
 import kotlinx.coroutines.CancellationException
 import java.util.UUID
 
@@ -21,6 +22,7 @@ import java.util.UUID
  * - Win notices after a draw
  * - "Not selected" notices after a draw
  * - Waitlist notifications from the owner
+ * - Reservation confirmations and cancellations
  * Entrants who turned notifications off are saved as OPTED_OUT: they get
  * no alert, but the draw result itself is still saved on the lottery.
  * Every notification is also written to the admin notification log.
@@ -109,6 +111,22 @@ class NotificationService(
         return notifications
     }
 
+    /**
+     * Tells the entrant their reservation is confirmed, or that it was cancelled
+     * (by them) or rejected (by the owner). Sending the same update twice saves the
+     * same notification again instead of a second one.
+     *
+     * @param reservation the reservation, with its current status
+     * @return the saved notification
+     */
+    suspend fun sendReservationUpdate(reservation: Reservation): Notification {
+        val profiles = profiles(listOf(reservation.entrantId))
+        val notification = buildReservationNotification(reservation, optedOut(profiles), clock())
+        storage.saveAll(listOf(notification))
+        log(listOf(notification), profiles)
+        return notification
+    }
+
     /** Entrant profiles by id. Entrants with no profile are simply missing. */
     private suspend fun profiles(ids: List<String>): Map<String, Entrant> =
         entrants.getEntrantsByIds(ids).associateBy { it.id }
@@ -151,7 +169,45 @@ class NotificationService(
                 .ifBlank { "Campsite" }
 
         fun winMessage(campsite: String): String =
-            "You won the lottery for $campsite! Reserve your dates during the booking period."
+            "You won the lottery for $campsite! Open My Wins to choose your campsite and " +
+                "dates during the booking period."
+
+        /** The text of a reservation update for its current status. */
+        fun reservationMessage(reservation: Reservation): String {
+            val stay = "${reservation.startDate} to ${reservation.endDate}"
+            return when (reservation.status) {
+                "cancelled" -> "Your reservation at ${reservation.campsiteName} for $stay was cancelled. " +
+                    "Confirmation number: ${reservation.id}."
+                "rejected" -> "The campsite owner cancelled your reservation at ${reservation.campsiteName} " +
+                    "for $stay. Confirmation number: ${reservation.id}."
+                else -> "Your reservation at ${reservation.campsiteName} for $stay is confirmed. " +
+                    "Confirmation number: ${reservation.id}."
+            }
+        }
+
+        /**
+         * One notification for a reservation update, with a fixed id per reservation and
+         * status. Sent by the system on behalf of the campsite's owner.
+         */
+        fun buildReservationNotification(
+            reservation: Reservation,
+            optedOut: Set<String>,
+            now: Long
+        ): Notification {
+            val cancelled = reservation.status == "cancelled" || reservation.status == "rejected"
+            return Notification(
+                id = "reservation-${reservation.id}-${reservation.status}",
+                batchId = "reservation-${reservation.id}-${reservation.status}",
+                recipientId = reservation.entrantId,
+                senderId = reservation.ownerId,
+                lotteryId = reservation.lotteryId,
+                campsiteName = reservation.campsiteName,
+                type = if (cancelled) NotificationType.SYSTEM_CANCELLED else NotificationType.SYSTEM_RESERVED,
+                message = reservationMessage(reservation),
+                sentAt = now,
+                status = statusFor(reservation.entrantId, optedOut)
+            )
+        }
 
         fun loseMessage(campsite: String): String =
             "You were not selected in the lottery for $campsite this time."

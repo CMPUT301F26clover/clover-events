@@ -44,6 +44,8 @@ fun Notification.toAlert(): Alert = Alert(
         NotificationType.SYSTEM_WIN -> AlertType.WON
         NotificationType.SYSTEM_LOSE -> AlertType.LOST
         NotificationType.OWNER -> AlertType.OWNER_NOTIFICATION
+        NotificationType.SYSTEM_RESERVED -> AlertType.RESERVED
+        NotificationType.SYSTEM_CANCELLED -> AlertType.CANCELLED
     },
     campsite = campsiteName,
     message = message

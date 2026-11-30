@@ -7,6 +7,8 @@ import kotlin.random.Random
  * The Lottery model: a campsite owner's lottery with its registration and booking
  * periods, waiting list, winner count and draw results. It checks every rule
  * (who can join, leave, edit or draw, and when); saving it is LotteryRepository's job.
+ * A lottery can be shared: the owner who created it can invite other campsite owners,
+ * who then list their own campsites in it. All campsites share one waiting list.
  */
 
 /**
@@ -18,13 +20,15 @@ import kotlin.random.Random
  *
  * @property id the lottery's id in Firestore
  * @property ownerId the campsite owner's id
- * @param campsites distinct campsites belonging to the owner
+ * @param campsites distinct campsites belonging to the owner or a partner owner
  * @param registrationStart inclusive registration start in epoch milliseconds
  * @param registrationEnd exclusive registration end in epoch milliseconds
  * @param bookingStart inclusive booking start in epoch milliseconds
  * @param bookingEnd exclusive booking end in epoch milliseconds
  * @param winnerCount maximum number of winners per draw
  * @param waitlistCapacity maximum registered entrants, or null for no limit
+ * @param invitedOwnerIds other owners invited to list campsites, who have not answered yet
+ * @param partnerOwnerIds other owners who accepted and listed their campsites
  * @throws IllegalArgumentException if the ID or configuration is invalid
  */
 class Lottery(
@@ -36,7 +40,9 @@ class Lottery(
     bookingStart: Long,
     bookingEnd: Long,
     winnerCount: Int,
-    waitlistCapacity: Int? = null
+    waitlistCapacity: Int? = null,
+    invitedOwnerIds: List<String> = emptyList(),
+    partnerOwnerIds: List<String> = emptyList()
 ) {
     /** Lifecycle state; OPEN also includes the period before registration starts. */
     enum class State { OPEN, DRAWN, BOOKING, CLOSED }
@@ -66,6 +72,17 @@ class Lottery(
     var state: State = State.OPEN
         private set
 
+    /** Other owners invited to this lottery who have not accepted or declined yet. */
+    var invitedOwnerIds: List<String> = invitedOwnerIds.distinct()
+        private set
+    /** Other owners who accepted an invitation and listed their campsites. */
+    var partnerOwnerIds: List<String> = partnerOwnerIds.distinct()
+        private set
+
+    /** Every owner taking part: the owner who created it, then the partners. */
+    val ownerIds: List<String>
+        get() = listOf(ownerId) + partnerOwnerIds
+
     /** Number of completed draws, including redraws. */
     var drawNumber: Long = 0
         private set
@@ -81,6 +98,7 @@ class Lottery(
 
     init {
         require(id.isNotBlank()) { "Lottery ID must not be blank." }
+        validateOwners(this.invitedOwnerIds, this.partnerOwnerIds)
         validate(campsites, registrationStart, registrationEnd, bookingStart,
             bookingEnd, winnerCount, waitlistCapacity)
     }
@@ -131,19 +149,21 @@ class Lottery(
      */
     @Synchronized
     fun getWaitingList(requesterId: String): List<WaitingList.Entry> =
-        waitingList.getEntrants(requesterId) // only the campsite owner can view this
+        // only owners taking part can view this; partners see the shared list
+        waitingList.getEntrants(if (requesterId in partnerOwnerIds) ownerId else requesterId)
 
     /**
      * Updates an open lottery after validating the complete proposed configuration.
      * Unspecified values retain their current values.
      * @param requesterId identifier of the owner making the change
-     * @param campsites distinct campsites owned by the owner
+     * @param campsites the requester's campsites; partners' campsites are kept as they are
      * @param registrationStart inclusive registration start in epoch milliseconds
      * @param registrationEnd exclusive registration end in epoch milliseconds, after [now]
      * @param bookingStart inclusive booking start in epoch milliseconds
      * @param bookingEnd exclusive booking end in epoch milliseconds
      * @param winnerCount maximum number of winners
      * @param waitlistCapacity maximum registered entrants, or null for no limit
+     * @param invitedOwnerIds owners invited who have not answered yet
      * @param now current epoch time in milliseconds
      * @throws IllegalArgumentException if the requester or proposed configuration is invalid
      * @throws IllegalStateException if the lottery can no longer be updated
@@ -158,18 +178,22 @@ class Lottery(
         bookingEnd: Long = this.bookingEnd,
         winnerCount: Int = this.winnerCount,
         waitlistCapacity: Int? = this.waitlistCapacity,
+        invitedOwnerIds: List<String> = this.invitedOwnerIds,
         now: Long = System.currentTimeMillis()
     ) {
         require(requesterId == ownerId) { "Only the owner can update the lottery." }
         check(state == State.OPEN && now < this.registrationEnd) {
             "The lottery can no longer be updated."
         }
-        validate(campsites, registrationStart, registrationEnd, bookingStart,
+        val merged = mergeOwnCampsites(requesterId, campsites)
+        val invited = invitedOwnerIds.distinct()
+        validateOwners(invited, partnerOwnerIds)
+        validate(merged, registrationStart, registrationEnd, bookingStart,
             bookingEnd, winnerCount, waitlistCapacity)
         require(registrationEnd > now) { "Registration must end in the future." }
-        val campsiteSnapshot = campsites.toList()
         waitingList.updateCapacity(waitlistCapacity)
-        this.campsites = campsiteSnapshot
+        this.campsites = merged
+        this.invitedOwnerIds = invited
         this.registrationStart = registrationStart
         this.registrationEnd = registrationEnd
         this.bookingStart = bookingStart
@@ -325,6 +349,90 @@ class Lottery(
      * @param waitlistCapacity maximum registered entrants, or null for no limit
      * @throws IllegalArgumentException if any configuration value is invalid
      */
+    /** True if [ownerId] was invited and has not answered yet. */
+    @Synchronized
+    fun isInvited(ownerId: String): Boolean = ownerId in invitedOwnerIds
+
+    /** True if [ownerId] created this lottery or accepted an invitation to it. */
+    @Synchronized
+    fun isParticipant(ownerId: String): Boolean = ownerId in ownerIds
+
+    /**
+     * An invited owner accepts and lists one or more of their own campsites.
+     *
+     * @param ownerId the invited owner
+     * @param campsites the owner's campsites to add; at least one
+     * @param now current epoch time in milliseconds
+     * @throws IllegalArgumentException if the owner wasn't invited or a campsite isn't theirs
+     * @throws IllegalStateException if registration has closed
+     */
+    @Synchronized
+    fun acceptInvite(ownerId: String, campsites: List<Campsite>, now: Long = System.currentTimeMillis()) {
+        require(ownerId in invitedOwnerIds) { "This owner was not invited to the lottery." }
+        check(state == State.OPEN && now < registrationEnd) { "The lottery can no longer be updated." }
+        require(campsites.isNotEmpty()) { "Choose at least one of your campsites." }
+        require(campsites.all { it.ownerId == ownerId }) { "Owners can only add their own campsites." }
+        val partners = partnerOwnerIds + ownerId
+        val merged = this.campsites + campsites
+        require(merged.all { it.ownerId in listOf(this.ownerId) + partners })
+        require(merged.map { it.id }.distinct().size == merged.size) { "Campsites must not be repeated." }
+        this.partnerOwnerIds = partners
+        this.invitedOwnerIds = invitedOwnerIds - ownerId
+        this.campsites = merged
+    }
+
+    /**
+     * An invited owner turns the invitation down.
+     *
+     * @param ownerId the invited owner
+     * @throws IllegalArgumentException if the owner wasn't invited
+     */
+    @Synchronized
+    fun declineInvite(ownerId: String) {
+        require(ownerId in invitedOwnerIds) { "This owner was not invited to the lottery." }
+        this.invitedOwnerIds = invitedOwnerIds - ownerId
+    }
+
+    /**
+     * A partner owner changes which of their own campsites are in the lottery.
+     * Choosing none takes them out of the lottery.
+     *
+     * @param ownerId the partner owner
+     * @param campsites the partner's campsites to keep listed
+     * @param now current epoch time in milliseconds
+     * @throws IllegalArgumentException if the owner isn't a partner or a campsite isn't theirs
+     * @throws IllegalStateException if registration has closed
+     */
+    @Synchronized
+    fun setPartnerCampsites(ownerId: String, campsites: List<Campsite>, now: Long = System.currentTimeMillis()) {
+        require(ownerId in partnerOwnerIds) { "Only partner owners can change their campsites here." }
+        check(state == State.OPEN && now < registrationEnd) { "The lottery can no longer be updated." }
+        require(campsites.all { it.ownerId == ownerId }) { "Owners can only add their own campsites." }
+        val merged = this.campsites.filter { it.ownerId != ownerId } + campsites
+        require(merged.map { it.id }.distinct().size == merged.size) { "Campsites must not be repeated." }
+        this.campsites = merged
+        if (campsites.isEmpty()) partnerOwnerIds = partnerOwnerIds - ownerId
+    }
+
+    /**
+     * Replaces the requester's own campsites and keeps everyone else's.
+     * Other owners' campsites may be passed back unchanged but not added.
+     */
+    private fun mergeOwnCampsites(requesterId: String, campsites: List<Campsite>): List<Campsite> {
+        require(campsites.all { it.ownerId == requesterId || it in this.campsites }) {
+            "Owners can only add or remove their own campsites."
+        }
+        return this.campsites.filter { it.ownerId != requesterId } +
+            campsites.filter { it.ownerId == requesterId }
+    }
+
+    private fun validateOwners(invited: List<String>, partners: List<String>) {
+        require((invited + partners).all { it.isNotBlank() && it != ownerId }) {
+            "Invited owners must be other campsite owners."
+        }
+        require(invited.none { it in partners }) { "An owner cannot be invited and a partner." }
+    }
+
     private fun validate(
         campsites: List<Campsite>,
         registrationStart: Long,
@@ -336,8 +444,11 @@ class Lottery(
     ) {
         require(ownerId.isNotBlank()) { "Owner ID must not be blank." }
         require(campsites.isNotEmpty()) { "At least one campsite is required." }
-        require(campsites.all { it.id.isNotBlank() && it.ownerId == ownerId }) {
-            "Every campsite must have an ID and belong to the lottery owner."
+        require(campsites.all { it.id.isNotBlank() && it.ownerId in ownerIds }) {
+            "Every campsite must have an ID and belong to an owner in the lottery."
+        }
+        require(campsites.any { it.ownerId == ownerId }) {
+            "The lottery's owner must list at least one of their campsites."
         }
         require(campsites.map { it.id }.distinct().size == campsites.size) {
             "Campsites must not be repeated."
