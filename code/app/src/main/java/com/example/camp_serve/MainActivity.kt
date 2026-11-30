@@ -87,51 +87,47 @@ class MainActivity : ComponentActivity() {
 
                     Box(modifier = Modifier.padding(innerPadding)) {
                         val roles = userRoles
-
-                            when {
-                                // Loading state while checking roles from Firestore
-                                roles == null -> CircularProgressIndicator(
-                                    modifier = Modifier.align(Alignment.Center)
+                        when {
+                            // Loading state while checking roles from Firestore
+                            roles == null -> CircularProgressIndicator(
+                                modifier = Modifier.align(Alignment.Center)
+                            )
+                            // Role selected or auto-assigned
+                            selectedRole != null -> when (selectedRole!!) {
+                                UserRole.ADMIN -> AdminApp(
+                                    onSwitchRoles = if (roles.size > 1) ({ selectedRole = null}) else null
                                 )
-                                // Role selected or auto-assigned
-                                selectedRole != null -> when (selectedRole!!) {
-                                    UserRole.ADMIN -> AdminApp()
-                                    UserRole.CAMPSITEOWNER -> OwnerApp(
-                                        ownerId = deviceId,
-                                        onSwitchRoles = if (roles.size > 1) ({
-                                            selectedRole = null
-                                        }) else null
-                                    )
-                                    // the entrant's profile and notification setting are saved
-                                    // in Firestore
-                                    UserRole.ENTRANT -> EntrantApp(
-                                        entrantRepository = remember { FirestoreEntrantRepo(deviceId) },
-                                        campsiteRepository = remember { FirestoreCampsiteRepo() },
-                                        startCampsiteId = scannedCampsiteId,
-                                        onScannedCampsiteOpened = { scannedCampsiteId = null },
-                                        openAlerts = openAlerts,
-                                        onSwitchRoles = if (roles.size > 1) ({
-                                            selectedRole = null
-                                        }) else null
-                                    )
-                                }
-                                // User has multiple roles: prompt user to pick one
-                                roles.size > 1 -> PromptScreen(
-                                    availableRoles = roles,
-                                    onRoleSelected = { chosen ->
-                                        selectedRole = chosen
-                                    }
+                                UserRole.CAMPSITEOWNER -> OwnerApp(
+                                    ownerId = deviceId,
+                                    onSwitchRoles = if (roles.size > 1) ({ selectedRole = null }) else null
                                 )
-                                // Default fallback
-                                else -> EntrantApp(
+                                // the entrant's profile and notification setting are saved
+                                // in Firestore
+                                UserRole.ENTRANT -> EntrantApp(
                                     entrantRepository = remember { FirestoreEntrantRepo(deviceId) },
                                     campsiteRepository = remember { FirestoreCampsiteRepo() },
                                     startCampsiteId = scannedCampsiteId,
                                     onScannedCampsiteOpened = { scannedCampsiteId = null },
-                                    openAlerts = openAlerts
+                                    openAlerts = openAlerts,
+                                    onSwitchRoles = if (roles.size > 1) ({ selectedRole = null }) else null
                                 )
                             }
-
+                            // User has multiple roles: prompt user to pick one
+                            roles.size > 1 -> PromptScreen(
+                                availableRoles = roles,
+                                onRoleSelected = { chosen ->
+                                    selectedRole = chosen
+                                }
+                            )
+                            // Default fallback
+                            else -> EntrantApp(
+                                entrantRepository = remember { FirestoreEntrantRepo(deviceId) },
+                                campsiteRepository = remember { FirestoreCampsiteRepo() },
+                                startCampsiteId = scannedCampsiteId,
+                                onScannedCampsiteOpened = { scannedCampsiteId = null },
+                                openAlerts = openAlerts
+                            )
+                        }
                     }
                 }
             }
