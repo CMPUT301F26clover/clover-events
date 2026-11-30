@@ -18,6 +18,9 @@ import com.example.camp_serve.ui.admin.campsites.CampsitesScreen
 import com.example.camp_serve.ui.admin.images.ImagesScreen
 import com.example.camp_serve.ui.admin.logs.LogScreen
 import com.example.camp_serve.ui.admin.profiles.ProfileScreen
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import com.example.camp_serve.ui.admin.campsites.CampsiteReviewsScreen
 
 /**
  * The admin view.
@@ -48,6 +51,13 @@ fun AdminApp(onSwitchRoles: (() -> Unit)? = null) {
             modifier = Modifier.padding(padding)
         ) {
             composable("campsites") { CampsitesScreen(navController) }
+            composable(
+                route = "campsites/{campsiteId}/reviews",
+                arguments = listOf(navArgument("campsiteId") { type = NavType.StringType })
+            ) { entry ->
+                val campsiteId = entry.arguments?.getString("campsiteId") ?: return@composable
+                CampsiteReviewsScreen(navController = navController, campsiteId = campsiteId)
+            }
             composable("profiles") { ProfileScreen(navController) }
             composable("images") { ImagesScreen(navController) }
             composable("logs") { LogScreen(navController) }

@@ -81,6 +81,12 @@ fun CampsitesScreen(navController: NavController, vm: AdminCampsitesViewModel = 
             items(filtered) { campsite ->
                 CampsiteRow(
                     campsite = campsite,
+                    onViewReviews = {
+                        if (campsite.id.isNotBlank()) {
+                            val encodedId = android.net.Uri.encode(campsite.id)
+                            navController.navigate("campsites/$encodedId/reviews")
+                        }
+                    },
                     onRemove = { vm.remove(campsite) }
                 )
             }
@@ -89,9 +95,10 @@ fun CampsitesScreen(navController: NavController, vm: AdminCampsitesViewModel = 
 }
 
 @Composable
-private fun CampsiteRow(campsite: Campsite, onRemove : () -> Unit) {
+private fun CampsiteRow(campsite: Campsite, onRemove : () -> Unit, onViewReviews: () -> Unit,) {
     var removeAlert by remember { mutableStateOf(false) }
     var selectedSite by remember { mutableStateOf(false) }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -119,6 +126,12 @@ private fun CampsiteRow(campsite: Campsite, onRemove : () -> Unit) {
                         Text("Price: $" + campsite.price, fontSize = 12.sp)
 
                         Spacer(modifier = Modifier.height(8.dp))
+                        Button(onClick = {
+                            selectedSite = false
+                            onViewReviews()
+                        }) {
+                            Text("Ratings & Reviews")
+                        }
                         Button(onClick = { selectedSite = false }) {
                             Text("Close")
                         }
