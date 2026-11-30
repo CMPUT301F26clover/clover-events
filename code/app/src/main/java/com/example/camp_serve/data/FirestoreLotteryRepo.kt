@@ -1,3 +1,4 @@
+// Stores lotteries and draw results in Firestore.
 package com.example.camp_serve.data
 
 import com.example.camp_serve.model.Lottery

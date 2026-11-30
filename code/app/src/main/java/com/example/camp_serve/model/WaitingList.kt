@@ -1,3 +1,4 @@
+// Manages entrants waiting for a lottery.
 package com.example.camp_serve.model
 
 /**

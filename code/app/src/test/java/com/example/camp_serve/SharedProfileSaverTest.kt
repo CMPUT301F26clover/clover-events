@@ -1,3 +1,4 @@
+// Tests synchronization of entrant and campsite owner profiles.
 package com.example.camp_serve
 
 import com.example.camp_serve.service.SharedProfileSaver

@@ -1,3 +1,4 @@
+// Hosts the entrant navigation and screens.
 package com.example.camp_serve.ui.entrant
 
 import android.net.Uri

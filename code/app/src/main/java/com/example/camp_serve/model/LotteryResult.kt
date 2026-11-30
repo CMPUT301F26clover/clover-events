@@ -1,3 +1,4 @@
+// Defines the results of a lottery draw.
 package com.example.camp_serve.model
 
 /**

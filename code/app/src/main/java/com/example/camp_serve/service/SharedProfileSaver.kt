@@ -1,3 +1,4 @@
+// Saves shared profile details for entrant and campsite owner roles.
 package com.example.camp_serve.service
 
 import com.example.camp_serve.data.EntrantRepository

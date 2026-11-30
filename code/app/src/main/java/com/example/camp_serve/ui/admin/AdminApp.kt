@@ -1,3 +1,4 @@
+// Hosts the administrator navigation and screens.
 package com.example.camp_serve.ui.admin
 
 import androidx.compose.foundation.layout.padding

@@ -1,3 +1,4 @@
+// Lets an owner choose campsite coordinates on a map.
 package com.example.camp_serve.ui.owner.campsites
 
 import androidx.compose.foundation.layout.Column
@@ -26,7 +27,16 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 
-/** Lets an owner tap a map to select coordinates for a campsite. */
+/**
+ * Lets an owner select campsite coordinates by tapping the map.
+ * A valid initial coordinate is shown with a pin; otherwise the map opens near Edmonton
+ * with no location selected.
+ *
+ * @param latitude initial latitude, or null if no location is selected
+ * @param longitude initial longitude, or null if no location is selected
+ * @param onDismiss called when the picker is dismissed without selecting a location
+ * @param onSelect called with the selected latitude and longitude when confirmed
+ */
 @Composable
 fun CampsiteLocationPicker(
     latitude: Double?,

@@ -1,3 +1,4 @@
+// Defines the owner message log data model.
 package com.example.camp_serve.model
 
 /**

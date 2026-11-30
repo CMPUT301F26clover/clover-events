@@ -1,3 +1,4 @@
+// Defines lottery persistence and draw operations.
 package com.example.camp_serve.data
 
 import com.example.camp_serve.model.Lottery

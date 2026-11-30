@@ -5,6 +5,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import com.example.camp_serve.data.TempCampsiteRepo
 import com.example.camp_serve.ui.owner.campsites.EditCampsiteScreen
 import com.example.camp_serve.ui.owner.campsites.MyCampsitesScreen
@@ -62,6 +65,22 @@ class OwnerCampsiteScreensTest {
         composeTestRule.onNodeWithText("Grande Cache Cookhouse Site").assertIsDisplayed()
         composeTestRule.onNodeWithText("Hinton").assertIsDisplayed()
         composeTestRule.onNodeWithText("Edit Campsite").assertIsDisplayed()
+    }
+
+    @Test
+    fun edit_coordinatesAreSaved() {
+        val repository = TempCampsiteRepo()
+        var saved = false
+        composeTestRule.setContent {
+            EditCampsiteScreen(repository = repository, campsiteId = "camp-01", onSaved = { saved = true })
+        }
+        composeTestRule.onNodeWithText("Latitude * (-90 to 90)").performScrollTo().performTextReplacement("53.5")
+        composeTestRule.onNodeWithText("Longitude * (-180 to 180)").performScrollTo().performTextReplacement("-113.5")
+        composeTestRule.onNodeWithText("Save changes").performScrollTo().performClick()
+        composeTestRule.waitUntil(5_000) { saved }
+        val campsite = runBlocking { repository.getCampsite("camp-01") }!!
+        assertEquals(53.5, campsite.latitude, 0.0)
+        assertEquals(-113.5, campsite.longitude, 0.0)
     }
 
     // US 02.01.03: edit form is filled in with the current details

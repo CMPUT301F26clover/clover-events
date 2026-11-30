@@ -1,3 +1,4 @@
+// Stores owner message logs in Firestore.
 package com.example.camp_serve.data
 
 import com.example.camp_serve.model.MessageLog

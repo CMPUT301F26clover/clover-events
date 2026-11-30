@@ -1,3 +1,4 @@
+// Displays and filters campsites for entrants.
 package com.example.camp_serve.ui.entrant.campsites
 
 import android.app.DatePickerDialog

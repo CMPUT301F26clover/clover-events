@@ -1,3 +1,4 @@
+// Displays and edits the entrant profile.
 package com.example.camp_serve.ui.entrant.profile
 
 import androidx.compose.foundation.Image

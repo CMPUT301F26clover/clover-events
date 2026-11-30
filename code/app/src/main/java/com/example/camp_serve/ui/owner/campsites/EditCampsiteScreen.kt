@@ -1,5 +1,7 @@
 package com.example.camp_serve.ui.owner.campsites
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,22 +30,29 @@ import androidx.compose.ui.unit.dp
 import com.example.camp_serve.data.CampsiteRepository
 import com.example.camp_serve.data.TempCampsiteRepo
 import com.example.camp_serve.model.Campsite
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import com.example.camp_serve.service.CampsiteImageUpload
+import com.example.camp_serve.service.FirebaseCampsiteImageUpload
+import com.example.camp_serve.service.updateCampsiteImage
+import com.example.camp_serve.ui.campsites.CampsitePhoto
 
 /*
  * EditCampsiteScreen.kt
  * Lets an owner change the details of one of their campsites (US 02.01.03, US 02.01.02).
  * Uses the same checks as the register form (CampsiteValidation.kt).
- * TODO: editing map location, image and available dates isn't added yet.
  */
 
 /**
  * Form filled in with a campsite's current details so the owner can change them.
+ * Coordinates can be entered directly or selected on the map and are validated before saving.
  *
  * @param repository where the campsite is loaded from and saved to
  * @param campsiteId id of the campsite being edited
+ * @param modifier layout modifier for the form
  * @param onSaved called after the changes are saved
  * @param onCancel called when the owner leaves without saving
+ * @param imageUpload uploads a replacement image
  */
 @Composable
 fun EditCampsiteScreen(
@@ -51,7 +60,8 @@ fun EditCampsiteScreen(
     campsiteId: String,
     modifier: Modifier = Modifier,
     onSaved: () -> Unit = {},
-    onCancel: () -> Unit = {}
+    onCancel: () -> Unit = {},
+    imageUpload: CampsiteImageUpload = remember { FirebaseCampsiteImageUpload() }
 ) {
     val scope = rememberCoroutineScope()
 
@@ -61,11 +71,26 @@ fun EditCampsiteScreen(
     // what's in each box
     var name by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
+    var latitude by remember { mutableStateOf("") }
+    var longitude by remember { mutableStateOf("") }
+    var showMap by remember { mutableStateOf(false) }
+    var selectedImage by remember { mutableStateOf<String?>(null) }
+    var removeImage by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            selectedImage = uri.toString()
+            removeImage = false
+        }
+    }
     var description by remember { mutableStateOf("") }
     var occupancy by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
     var rules by remember { mutableStateOf("") }
     var tags by remember { mutableStateOf("") }
+    var availableDates by remember { mutableStateOf<List<String>>(emptyList()) }
+    var rangeStart by remember { mutableStateOf("") }
+    var rangeEnd by remember { mutableStateOf("") }
 
     // error message to show, empty means no error
     var error by remember { mutableStateOf("") }
@@ -76,7 +101,10 @@ fun EditCampsiteScreen(
         if (campsite != null) {
             original = campsite
             name = campsite.name
+            availableDates = campsite.availableDates
             location = campsite.location
+            latitude = campsite.latitude.toString()
+            longitude = campsite.longitude.toString()
             description = campsite.description
             occupancy = campsite.maxOccupancy.toString()
             price = campsite.price.toString()
@@ -85,6 +113,19 @@ fun EditCampsiteScreen(
             tags = campsite.tags.joinToString(", ")
         }
         loading = false
+    }
+
+    if (showMap) {
+        CampsiteLocationPicker(
+            latitude = latitude.toDoubleOrNull(),
+            longitude = longitude.toDoubleOrNull(),
+            onDismiss = { showMap = false },
+            onSelect = { lat, lon ->
+                latitude = lat.toString()
+                longitude = lon.toString()
+                showMap = false
+            }
+        )
     }
 
     Column(
@@ -115,6 +156,24 @@ fun EditCampsiteScreen(
                 value = location,
                 onValueChange = { location = it },
                 label = { Text("Location *") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Button(onClick = { showMap = true }) {
+                Text("Choose location on map")
+            }
+
+            OutlinedTextField(
+                value = latitude,
+                onValueChange = { latitude = it },
+                label = { Text("Latitude * (-90 to 90)") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = longitude,
+                onValueChange = { longitude = it },
+                label = { Text("Longitude * (-180 to 180)") },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -153,6 +212,26 @@ fun EditCampsiteScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            AvailableDatesEditor(
+                dates = availableDates, onDatesChange = { availableDates = it },
+                start = rangeStart, onStartChange = { rangeStart = it },
+                end = rangeEnd, onEndChange = { rangeEnd = it }, enabled = !saving
+            )
+
+            val imageToShow = selectedImage ?: original!!.imageUrl.takeUnless { removeImage }
+            if (!imageToShow.isNullOrBlank()) {
+                CampsitePhoto(imageToShow, modifier = Modifier.fillMaxWidth().height(180.dp))
+            }
+            Button(onClick = { imagePicker.launch("image/*") }, enabled = !saving) {
+                Text(if (imageToShow.isNullOrBlank()) "Select image" else "Change image")
+            }
+            if (!imageToShow.isNullOrBlank()) {
+                Button(onClick = {
+                    selectedImage = null
+                    removeImage = true
+                }, enabled = !saving) { Text("Remove image") }
+            }
+
             // show the error message if there is one
             if (error != "") {
                 Text(text = error, color = MaterialTheme.colorScheme.error)
@@ -162,17 +241,23 @@ fun EditCampsiteScreen(
 
             Row {
                 // cancel leaves without saving, so the campsite stays the same
-                Button(onClick = onCancel) {
+                Button(onClick = onCancel, enabled = !saving) {
                     Text("Cancel")
                 }
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                Button(onClick = {
+                Button(enabled = !saving, onClick = {
                     if (!isValidText(name)) {
                         error = "Name is required"
                     } else if (!isValidText(location)) {
                         error = "Location is required"
+                    } else if (!isValidLatitude(latitude)) {
+                        error = "Latitude must be a number between -90 and 90"
+                    } else if (!isValidLongitude(longitude)) {
+                        error = "Longitude must be a number between -180 and 180"
+                    } else if (rangeStart.isNotEmpty() || rangeEnd.isNotEmpty()) {
+                        error = "Add the selected date range before saving."
                     } else if (!isValidOccupancy(occupancy)) {
                         error = "Max occupancy must be a whole number, at least 1"
                     } else if (!isValidPrice(price)) {
@@ -183,15 +268,27 @@ fun EditCampsiteScreen(
                         val updated = original!!.copy(
                             name = name.trim(),
                             location = location.trim(),
+                            latitude = latitude.trim().toDouble(),
+                            longitude = longitude.trim().toDouble(),
                             description = description.trim(),
                             maxOccupancy = occupancy.trim().toInt(),
                             price = price.trim().toDouble(),
                             rules = rules.trim(),
-                            tags = parseTags(tags)
+                            tags = parseTags(tags),
+                            availableDates = availableDates
                         )
+                        saving = true
                         scope.launch {
-                            repository.updateCampsite(updated)
-                            onSaved()
+                            try {
+                                updateCampsiteImage(updated, selectedImage, removeImage, repository, imageUpload)
+                                onSaved()
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                error = "Could not save campsite or upload image. Please try again."
+                            } finally {
+                                saving = false
+                            }
                         }
                     }
                 }) {
