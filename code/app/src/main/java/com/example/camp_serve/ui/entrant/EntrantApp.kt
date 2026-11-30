@@ -23,6 +23,7 @@ import com.example.camp_serve.data.AlertRepository
 import com.example.camp_serve.data.CampsiteRepository
 import com.example.camp_serve.data.DeviceId
 import com.example.camp_serve.data.EntrantRepository
+import com.example.camp_serve.service.SharedProfileSaver
 import com.example.camp_serve.data.FirestoreReservationRecordRepo
 import com.example.camp_serve.data.FirestoreReviewRepo
 import com.example.camp_serve.data.LotteryRepository
@@ -90,7 +91,8 @@ fun EntrantApp(
     onScannedCampsiteOpened: () -> Unit = {},
     messageRepository: MessageRepository = remember { FirestoreMessageRepo() },
     messageLogRepository: MessageLogRepository = remember { FirestoreMessageLogRepo() },
-    onSwitchRoles: (() -> Unit)? = null
+    onSwitchRoles: (() -> Unit)? = null,
+    sharedProfileSaver: SharedProfileSaver? = null
 
 ) {
     val navController = rememberNavController()
@@ -171,7 +173,8 @@ fun EntrantApp(
             // 3. Profile Screen
             composable("profile") {
                 ProfileScreen(
-                    repository = entrantRepository
+                    repository = entrantRepository,
+                    sharedProfileSaver = sharedProfileSaver
                 )
             }
 
