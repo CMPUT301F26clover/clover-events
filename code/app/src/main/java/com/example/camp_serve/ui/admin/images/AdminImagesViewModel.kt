@@ -31,6 +31,7 @@ data class AdminImageItem(
     val imageUrl: String
 )
 
+/** Loads campsite images and lets the administrator remove them. */
 class AdminImagesViewModel(
     private val campsiteRepo: CampsiteRepository = FirestoreCampsiteRepo(),
     private val ownerRepo: OwnerRepository = FirestoreOwnerRepo(ownerId = ""),
