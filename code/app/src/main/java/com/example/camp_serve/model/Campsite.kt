@@ -1,3 +1,4 @@
+// Defines the campsite data model.
 package com.example.camp_serve.model
 
 /**

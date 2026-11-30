@@ -1,3 +1,4 @@
+// Provides an in-memory entrant repository.
 package com.example.camp_serve.data
 
 import com.example.camp_serve.model.Entrant

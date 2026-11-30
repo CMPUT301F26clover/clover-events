@@ -1,3 +1,4 @@
+// Provides the entrant bottom navigation bar.
 package com.example.camp_serve.ui.entrant
 
 import androidx.compose.material.icons.Icons

@@ -1,3 +1,4 @@
+// Displays notifications and alerts for entrants.
 package com.example.camp_serve.ui.entrant.alerts
 
 import androidx.compose.foundation.layout.Arrangement

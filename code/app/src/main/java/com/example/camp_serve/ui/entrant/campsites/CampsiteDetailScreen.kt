@@ -1,3 +1,4 @@
+// Displays details for a selected campsite.
 package com.example.camp_serve.ui.entrant.campsites
 
 import androidx.compose.foundation.layout.Column

@@ -1,3 +1,4 @@
+// Lets an owner choose campsite coordinates on a map.
 package com.example.camp_serve.ui.owner.campsites
 
 import androidx.compose.foundation.layout.Column

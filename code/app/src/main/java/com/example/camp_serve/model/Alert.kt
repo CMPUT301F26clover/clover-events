@@ -1,3 +1,4 @@
+// Defines entrant alerts and their types.
 package com.example.camp_serve.model
 
 /** Identifies the event represented by an entrant alert. */
