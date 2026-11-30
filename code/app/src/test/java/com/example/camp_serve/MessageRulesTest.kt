@@ -5,10 +5,10 @@ import com.example.camp_serve.model.Message
 import com.example.camp_serve.model.ROLE_ENTRANT
 import com.example.camp_serve.model.ROLE_OWNER
 import com.example.camp_serve.model.Reservation
-import com.example.camp_serve.model.canMessage
-import com.example.camp_serve.model.messagesForReservation
-import com.example.camp_serve.model.senderLabel
-import com.example.camp_serve.model.validateMessage
+import com.example.camp_serve.service.canMessage
+import com.example.camp_serve.service.messagesForReservation
+import com.example.camp_serve.service.senderLabel
+import com.example.camp_serve.service.validateMessage
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert
 import org.junit.Test
