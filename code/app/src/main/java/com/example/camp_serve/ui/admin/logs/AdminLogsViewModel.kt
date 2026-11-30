@@ -1,3 +1,4 @@
+// Loads notification and message logs for the administrator.
 package com.example.camp_serve.ui.admin.logs
 
 import androidx.compose.runtime.getValue
@@ -13,6 +14,7 @@ import com.example.camp_serve.model.MessageLog
 import com.example.camp_serve.model.NotificationLog
 import kotlinx.coroutines.launch
 
+/** Loads notification and message logs for the administrator. */
 class AdminLogsViewModel(
     private val repo: NotificationLogRepository = FirestoreNotificationLogRepo(),
     private val messageRepo: MessageLogRepository = FirestoreMessageLogRepo()

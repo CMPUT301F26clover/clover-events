@@ -1,5 +1,11 @@
 package com.example.camp_serve.ui.entrant
 
+import android.net.Uri
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -11,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.camp_serve.data.AlertRepository
 import com.example.camp_serve.data.CampsiteRepository
@@ -27,11 +34,13 @@ import com.example.camp_serve.data.TempEntrantRepo
 import com.example.camp_serve.ui.entrant.alerts.AlertsRoute
 import com.example.camp_serve.ui.entrant.campsites.CampsiteDetailScreen
 import com.example.camp_serve.ui.entrant.campsites.CampsitesScreen
+import com.example.camp_serve.ui.entrant.campsites.ScanCampsiteScreen
 import com.example.camp_serve.ui.entrant.profile.ProfileScreen
 import com.example.camp_serve.ui.entrant.reservations.MyReservationsScreen
 import com.example.camp_serve.ui.entrant.reservations.ReservationConfirmationScreen
 import com.example.camp_serve.ui.entrant.reviews.ReviewScreen
 import kotlin.String
+<<<<<<< HEAD
 import com.example.camp_serve.data.WinsRepository
 import com.example.camp_serve.data.TempWinsRepo
 import com.example.camp_serve.ui.entrant.wins.MyWinsScreen
@@ -39,9 +48,18 @@ import com.example.camp_serve.ui.entrant.reserve.ReserveRoute
 import com.example.camp_serve.data.TempReservationRepo
 import com.example.camp_serve.data.ReservationRepository
 
+=======
+import com.example.camp_serve.ui.entrant.messages.ChatScreen
+import com.example.camp_serve.data.FirestoreMessageLogRepo
+import com.example.camp_serve.data.FirestoreMessageRepo
+import com.example.camp_serve.data.MessageLogRepository
+import com.example.camp_serve.data.MessageRepository
+import com.example.camp_serve.model.ROLE_ENTRANT
+>>>>>>> 5ebaea3085811b9a8b85dc3f21c3453b55e08067
 /**
- * Top-level entrant application navigation container.
+ * Top-level entrant navigation container with a bottom bar for the main destinations.
  *
+ * @param modifier modifier applied to the entrant scaffold
  * @param campsiteRepository repository for fetching campsite data
  * @param entrantRepository repository for managing entrant profile data
  * @param lotteryRepository lottery storage; null uses the app's default Firestore database
@@ -49,6 +67,10 @@ import com.example.camp_serve.data.ReservationRepository
  * @param reviewRepository where the entrant's ratings and reviews are saved
  * @param startCampsiteId id of a campsite to open right away, e.g. from a scanned QR code
  * @param alertRepository the entrant's notifications (US 01.03.01); null uses Firestore
+ * @param openAlerts open the Alerts screen right away, e.g. from a tapped device notification
+ * @param onScannedCampsiteOpened called after navigation handles the scanned campsite ID
+ * @param messageRepository where chat messages are loaded from and sent to (US 01.14.01)
+ * @param messageLogRepository where owner messages are logged for admins
  */
 @Composable
 fun EntrantApp(
@@ -61,10 +83,19 @@ fun EntrantApp(
     startCampsiteId: String? = null,
     alertRepository: AlertRepository? = null,
 
+
     winsRepository: WinsRepository = TempWinsRepo(),
     reservationRepositoryMock: ReservationRepository = TempReservationRepo()
+
+    openAlerts: Boolean = false,
+    onScannedCampsiteOpened: () -> Unit = {},
+    messageRepository: MessageRepository = remember { FirestoreMessageRepo() },
+    messageLogRepository: MessageLogRepository = remember { FirestoreMessageLogRepo() },
+    onSwitchRoles: (() -> Unit)? = null
+
 ) {
     val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
 
     // this device's id, so we know whose reservations to load
     val context = LocalContext.current
@@ -73,15 +104,14 @@ fun EntrantApp(
     // this entrant's notifications, saved in Firestore (US 01.03.01)
     val alerts = alertRepository ?: remember(entrantId) { NotificationAlertRepo(entrantId) }
 
-    // open the scanned campsite once (not again after the screen rotates)
-    var openedScannedCampsite by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(startCampsiteId) {
-        if (startCampsiteId != null && !openedScannedCampsite) {
-            openedScannedCampsite = true
-            navController.navigate("campsite_detail/$startCampsiteId")
+        if (startCampsiteId != null) {
+            navController.navigate("campsite_detail/${Uri.encode(startCampsiteId)}")
+            onScannedCampsiteOpened()
         }
     }
 
+<<<<<<< HEAD
     NavHost(
         navController = navController,
         startDestination = "my_wins",
@@ -93,71 +123,134 @@ fun EntrantApp(
                 navController = navController,
                 repository = campsiteRepository
             )
+=======
+    // open Alerts once when the app was opened from a device notification
+    var openedAlerts by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(openAlerts) {
+        if (openAlerts && !openedAlerts) {
+            openedAlerts = true
+            navController.navigate("alerts")
+>>>>>>> 5ebaea3085811b9a8b85dc3f21c3453b55e08067
         }
+    }
 
-        // 2. Campsite Detail Screen
-        composable("campsite_detail/{campsiteId}") { backStackEntry ->
-            val campsiteId = backStackEntry.arguments?.getString("campsiteId") ?: ""
-            CampsiteDetailScreen(
-                campsiteId = campsiteId,
-                navController = navController,
-                repository = campsiteRepository,
-                lotteryRepository = lotteryRepository,
-                reviewRepository = reviewRepository
-            )
-        }
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            if (backStackEntry?.destination?.route == "profile" && onSwitchRoles != null) {
+                TextButton(onClick = onSwitchRoles) { Text("Switch roles") }
+            }
+        },
+        bottomBar = { BottomNavBar(navController) },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = "campsites",
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            // 1. Campsites List Screen
+            composable("campsites") {
+                CampsitesScreen(
+                    navController = navController,
+                    repository = campsiteRepository
+                )
+            }
 
-        // 3. Profile Screen
-        composable("profile") {
-            ProfileScreen(
-                repository = entrantRepository
-            )
-        }
+            composable("scan_campsite") {
+                ScanCampsiteScreen(
+                    repository = campsiteRepository,
+                    onBack = { navController.popBackStack() },
+                    onCampsiteFound = { id ->
+                        navController.navigate("campsite_detail/${Uri.encode(id)}") {
+                            popUpTo("scan_campsite") { inclusive = true }
+                        }
+                    }
+                )
+            }
 
-        // 4. My Reservations Screen (US 01.06.01, US 01.06.02)
-        // tapping a past reservation opens the rating and review screen,
-        // "View confirmation" opens the confirmation screen
-        composable("my_reservations") {
-            MyReservationsScreen(
-                repository = reservationRepository,
-                entrantId = entrantId,
-                onReservationClick = { reservation ->
-                    navController.navigate("review/" + reservation.id)
-                },
-                onConfirmationClick = { reservation ->
-                    navController.navigate("confirmation/" + reservation.id)
-                }
-            )
-        }
+            // 2. Campsite Detail Screen
+            composable("campsite_detail/{campsiteId}") { backStackEntry ->
+                val campsiteId = backStackEntry.arguments?.getString("campsiteId") ?: ""
+                CampsiteDetailScreen(
+                    campsiteId = campsiteId,
+                    navController = navController,
+                    repository = campsiteRepository,
+                    lotteryRepository = lotteryRepository,
+                    reviewRepository = reviewRepository
+                )
+            }
 
-        // 5. Rate and Review Screen (US 01.13.01, US 01.13.02)
-        composable("review/{reservationId}") { backStackEntry ->
-            val reservationId = backStackEntry.arguments?.getString("reservationId") ?: ""
-            ReviewScreen(
-                reservationId = reservationId,
-                reservationRepository = reservationRepository,
-                reviewRepository = reviewRepository,
-                campsiteRepository = campsiteRepository,
-                onDone = { navController.popBackStack() }
-            )
-        }
+            // 3. Profile Screen
+            composable("profile") {
+                ProfileScreen(
+                    repository = entrantRepository
+                )
+            }
 
-        // Alerts: the entrant's notifications (US 01.03.01)
-        composable("alerts") {
-            AlertsRoute(
-                alertRepository = alerts,
-                entrantRepository = entrantRepository
-            )
-        }
+            // 4. My Reservations Screen (US 01.06.01, US 01.06.02)
+            // tapping a past reservation opens the rating and review screen,
+            // "View confirmation" opens the confirmation screen,
+            // "Message owner" opens the chat (US 01.14.01)
+            composable("my_reservations") {
+                MyReservationsScreen(
+                    repository = reservationRepository,
+                    entrantId = entrantId,
+                    onReservationClick = { reservation ->
+                        navController.navigate("review/" + reservation.id)
+                    },
+                    onConfirmationClick = { reservation ->
+                        navController.navigate("confirmation/" + reservation.id)
+                    },
+                    onMessageClick = { reservation ->
+                        navController.navigate("messages/" + reservation.id)
+                    }
+                )
+            }
 
-        // 6. Reservation Confirmation Screen (US 01.05.01)
-        composable("confirmation/{reservationId}") { backStackEntry ->
-            val reservationId = backStackEntry.arguments?.getString("reservationId") ?: ""
-            ReservationConfirmationScreen(
-                repository = reservationRepository,
-                reservationId = reservationId,
-                onBackClick = { navController.popBackStack() }
-            )
+            // 5. Rate and Review Screen (US 01.13.01, US 01.13.02)
+            composable("review/{reservationId}") { backStackEntry ->
+                val reservationId = backStackEntry.arguments?.getString("reservationId") ?: ""
+                ReviewScreen(
+                    reservationId = reservationId,
+                    reservationRepository = reservationRepository,
+                    reviewRepository = reviewRepository,
+                    campsiteRepository = campsiteRepository,
+                    onDone = { navController.popBackStack() }
+                )
+            }
+
+            // Alerts: the entrant's notifications (US 01.03.01)
+            composable("alerts") {
+                AlertsRoute(
+                    alertRepository = alerts,
+                    entrantRepository = entrantRepository
+                )
+            }
+
+            // 6. Reservation Confirmation Screen (US 01.05.01)
+            composable("confirmation/{reservationId}") { backStackEntry ->
+                val reservationId = backStackEntry.arguments?.getString("reservationId") ?: ""
+                ReservationConfirmationScreen(
+                    repository = reservationRepository,
+                    reservationId = reservationId,
+                    onBackClick = { navController.popBackStack() }
+                )
+            }
+
+            // 7. Chat with the campsite owner (US 01.14.01)
+            composable("messages/{reservationId}") { backStackEntry ->
+                val reservationId = backStackEntry.arguments?.getString("reservationId") ?: ""
+                ChatScreen(
+                    reservationId = reservationId,
+                    viewerRole = ROLE_ENTRANT,
+                    viewerId = entrantId,
+                    reservationRepository = reservationRepository,
+                    messageRepository = messageRepository,
+                    messageLogRepository = messageLogRepository,
+                    onBack = { navController.popBackStack() }
+                )
+            }
         }
 
         // 7. My Wins / Invitations Screen (US 01.04.01, US 01.04.02, US 01.04.03)

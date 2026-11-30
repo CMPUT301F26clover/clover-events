@@ -1,5 +1,6 @@
 package com.example.camp_serve
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -17,6 +18,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.example.camp_serve.data.DeviceId
+import com.example.camp_serve.data.FirestoreEntrantRepo
+import com.example.camp_serve.data.FirestoreCampsiteRepo
 import com.example.camp_serve.model.UserRole
 import com.example.camp_serve.ui.PromptScreen
 import com.example.camp_serve.ui.admin.AdminApp
@@ -24,16 +27,36 @@ import com.example.camp_serve.ui.entrant.EntrantApp
 import com.example.camp_serve.ui.owner.OwnerApp
 import com.example.camp_serve.ui.theme.CampserveTheme
 import com.example.camp_serve.service.CampsiteQrCode
+import com.example.camp_serve.service.PushNotifier
+import com.example.camp_serve.ui.entrant.alerts.PushNotificationListener
 
+/** Hosts role selection and opens the appropriate app for this device. */
 class MainActivity : ComponentActivity() {
+    private var scannedCampsiteId by mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        CampsiteQrCode.campsiteIdFrom(intent.data?.toString())?.let { scannedCampsiteId = it }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("pendingCampsiteId", scannedCampsiteId)
+        super.onSaveInstanceState(outState)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
         val deviceId = DeviceId(this).get()
-        // set if the app was opened by scanning a campsite QR code (US 02.02.01)
-        val scannedCampsiteId = CampsiteQrCode.campsiteIdFrom(intent?.data?.toString())
+        scannedCampsiteId = if (savedInstanceState != null) {
+            savedInstanceState.getString("pendingCampsiteId")
+        } else {
+            CampsiteQrCode.campsiteIdFrom(intent?.data?.toString())
+        }
+        // set if the app was opened by tapping a device notification
+        val openAlerts = intent?.getBooleanExtra(PushNotifier.EXTRA_OPEN_ALERTS, false) == true
 
         setContent {
             CampserveTheme {
@@ -41,15 +64,24 @@ class MainActivity : ComponentActivity() {
                     var userRoles by remember { mutableStateOf<Set<UserRole>?>(null) }
                     var selectedRole by remember { mutableStateOf<UserRole?>(null) }
 
+                    // device notifications for this entrant, whichever view is open
+                    PushNotificationListener(deviceId)
+
                     LaunchedEffect(deviceId) {
                         val roles = UserRole.determineUserRoles(deviceId)
                         userRoles = roles
                         // Automatically select role if user only has 1 role
-                        if (scannedCampsiteId != null && UserRole.ENTRANT in roles) {
+                        if ((scannedCampsiteId != null || openAlerts) && UserRole.ENTRANT in roles) {
                             selectedRole = UserRole.ENTRANT
                         } else if (roles.size == 1) {
                             // Automatically select role if user only has 1 role
                             selectedRole = roles.first()
+                        }
+                    }
+
+                    LaunchedEffect(scannedCampsiteId, userRoles) {
+                        if (scannedCampsiteId != null && UserRole.ENTRANT in (userRoles ?: emptySet())) {
+                            selectedRole = UserRole.ENTRANT
                         }
                     }
 
@@ -63,8 +95,20 @@ class MainActivity : ComponentActivity() {
                             // Role selected or auto-assigned
                             selectedRole != null -> when (selectedRole!!) {
                                 UserRole.ADMIN -> AdminApp()
-                                UserRole.CAMPSITEOWNER -> OwnerApp(ownerId = deviceId)
-                                UserRole.ENTRANT -> EntrantApp()
+                                UserRole.CAMPSITEOWNER -> OwnerApp(
+                                    ownerId = deviceId,
+                                    onSwitchRoles = if (roles.size > 1) ({ selectedRole = null }) else null
+                                )
+                                // the entrant's profile and notification setting are saved
+                                // in Firestore
+                                UserRole.ENTRANT -> EntrantApp(
+                                    entrantRepository = remember { FirestoreEntrantRepo(deviceId) },
+                                    campsiteRepository = remember { FirestoreCampsiteRepo() },
+                                    startCampsiteId = scannedCampsiteId,
+                                    onScannedCampsiteOpened = { scannedCampsiteId = null },
+                                    openAlerts = openAlerts,
+                                    onSwitchRoles = if (roles.size > 1) ({ selectedRole = null }) else null
+                                )
                             }
                             // User has multiple roles: prompt user to pick one
                             roles.size > 1 -> PromptScreen(
@@ -74,7 +118,13 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                             // Default fallback
-                            else -> EntrantApp()
+                            else -> EntrantApp(
+                                entrantRepository = remember { FirestoreEntrantRepo(deviceId) },
+                                campsiteRepository = remember { FirestoreCampsiteRepo() },
+                                startCampsiteId = scannedCampsiteId,
+                                onScannedCampsiteOpened = { scannedCampsiteId = null },
+                                openAlerts = openAlerts
+                            )
                         }
                     }
                 }

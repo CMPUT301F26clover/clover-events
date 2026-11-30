@@ -1,3 +1,4 @@
+// Loads and removes campsite images for the administrator.
 package com.example.camp_serve.ui.admin.images
 
 import android.graphics.BitmapFactory
@@ -8,9 +9,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.camp_serve.data.CampsiteImageStorage
+import com.example.camp_serve.service.CampsiteImageStorage
 import com.example.camp_serve.data.CampsiteRepository
-import com.example.camp_serve.data.FirebaseCampsiteImageStorage
+import com.example.camp_serve.service.FirebaseCampsiteImageStorage
 import com.example.camp_serve.data.FirestoreCampsiteRepo
 import com.example.camp_serve.data.FirestoreOwnerRepo
 import com.example.camp_serve.data.OwnerRepository
@@ -30,6 +31,7 @@ data class AdminImageItem(
     val imageUrl: String
 )
 
+/** Loads campsite images and lets the administrator remove them. */
 class AdminImagesViewModel(
     private val campsiteRepo: CampsiteRepository = FirestoreCampsiteRepo(),
     private val ownerRepo: OwnerRepository = FirestoreOwnerRepo(ownerId = ""),

@@ -1,9 +1,9 @@
 package com.example.camp_serve
 
 import com.example.camp_serve.model.Reservation
-import com.example.camp_serve.model.activeReservations
-import com.example.camp_serve.model.cancelledReservations
-import com.example.camp_serve.model.pastReservations
+import com.example.camp_serve.service.activeReservations
+import com.example.camp_serve.service.cancelledReservations
+import com.example.camp_serve.service.pastReservations
 import org.junit.Assert
 import org.junit.Test
 

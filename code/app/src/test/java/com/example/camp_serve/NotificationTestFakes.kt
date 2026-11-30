@@ -12,6 +12,7 @@ import com.example.camp_serve.model.NotificationLog
 import com.example.camp_serve.model.WaitingList
 import com.example.camp_serve.model.newestFirst
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlin.random.Random
 
 /*
@@ -33,6 +34,12 @@ class FakeNotificationRepository : NotificationRepository {
 
     override suspend fun getForRecipient(recipientId: String): List<Notification> =
         all.filter { it.recipientId == recipientId }
+
+    override suspend fun getSentBy(senderId: String): List<Notification> =
+        all.filter { it.senderId == senderId }
+
+    override fun observeForRecipient(recipientId: String): Flow<List<Notification>> =
+        flowOf(all.filter { it.recipientId == recipientId })
 }
 
 /** In-memory admin notification log. */
@@ -47,14 +54,18 @@ class FakeNotificationLogRepository : NotificationLogRepository {
     }
 }
 
-/** Entrant profiles where every entrant is named "Name <id>". */
-class FakeEntrantProfiles : EntrantRepository {
+/**
+ * Entrant profiles where every entrant is named "Name <id>".
+ *
+ * @param optedOut ids of entrants who turned notifications off; can change during a test
+ */
+class FakeEntrantProfiles(val optedOut: MutableSet<String> = mutableSetOf()) : EntrantRepository {
     override suspend fun getEntrant(): Entrant = error("Not used")
     override suspend fun updateEntrant(entrant: Entrant) = error("Not used")
     override suspend fun deleteEntrant(id: String) = error("Not used")
     override suspend fun getAllEntrants(): List<Entrant> = error("Not used")
     override suspend fun getEntrantsByIds(ids: Collection<String>): List<Entrant> =
-        ids.map { Entrant(id = it, name = "Name $it") }
+        ids.map { Entrant(id = it, name = "Name $it", notificationEnabled = it !in optedOut) }
 }
 
 /** Lottery storage whose draw has already been saved. */

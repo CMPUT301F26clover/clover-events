@@ -264,6 +264,19 @@ class FirestoreLotteryRepo(
         }.await()
     }
 
+    override suspend fun drawNow(id: String, requesterId: String, random: Random): LotteryRepository.Progress {
+        val resultRef = results().document()
+        return db.runTransaction { transaction ->
+            val lottery = checkNotNull(read(transaction, id)) { "Lottery not found." }
+            val now = clock()
+            val selection = lottery.drawNow(requesterId, now, random)
+            val result = LotteryResult(resultRef.id, id, selection.first, selection.second, now, lottery.drawNumber)
+            transaction.set(lotteryDoc(id), LotteryDocuments.capture(lottery).lottery)
+            transaction.set(resultRef, result)
+            LotteryRepository.Progress(lottery, result)
+        }.await()
+    }
+
     override suspend fun redraw(
         id: String,
         requesterId: String,

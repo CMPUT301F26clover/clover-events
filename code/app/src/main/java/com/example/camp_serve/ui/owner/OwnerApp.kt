@@ -5,12 +5,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -28,9 +31,13 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.camp_serve.data.CampsiteRepository
 import com.example.camp_serve.data.EntrantRepository
+import com.example.camp_serve.data.OwnerRepository
+import com.example.camp_serve.data.FirestoreOwnerRepo
+import com.example.camp_serve.ui.owner.profile.OwnerProfileScreen
 import com.example.camp_serve.data.FirestoreCampsiteRepo
 import com.example.camp_serve.data.FirestoreEntrantRepo
 import com.example.camp_serve.data.FirestoreLotteryRepo
+import com.example.camp_serve.data.FirestoreNotificationRepo
 import com.example.camp_serve.data.FirestoreReservationRecordRepo
 import com.example.camp_serve.data.LotteryRepository
 import com.example.camp_serve.data.ReservationRecordRepository
@@ -45,6 +52,7 @@ import com.example.camp_serve.ui.owner.lotteries.CreateLotteryScreen
 import com.example.camp_serve.ui.owner.lotteries.EditLotteryScreen
 import com.example.camp_serve.ui.owner.lotteries.LotteriesScreen
 import com.example.camp_serve.ui.owner.lotteries.LotteryDetailScreen
+import com.example.camp_serve.ui.owner.notifications.SentNotificationsScreen
 import com.example.camp_serve.ui.owner.reservations.OwnerReservationsScreen
 import com.example.camp_serve.ui.theme.CampPurpleSecondary
 import kotlinx.coroutines.CancellationException
@@ -53,13 +61,19 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import com.example.camp_serve.ui.entrant.messages.ChatScreen
+import com.example.camp_serve.data.FirestoreMessageLogRepo
+import com.example.camp_serve.data.FirestoreMessageRepo
+import com.example.camp_serve.data.MessageLogRepository
+import com.example.camp_serve.data.MessageRepository
+import com.example.camp_serve.model.ROLE_OWNER
 
 /*
  * OwnerApp.kt
  * Navigation for the campsite owner side of the app.
  * Tabs: Campsites (list -> register, list -> details -> edit / create lottery),
  * Lotteries (list -> create, list -> lottery details + waitlist -> edit)
- * and Reservations (active / past / cancelled).
+ * Reservations (active / past / cancelled) and Notifications (what the owner has sent).
  * Campsites, lotteries and reservations are saved in Firestore.
  */
 
@@ -70,7 +84,8 @@ private val formRoutes = setOf(
     "register_campsite",
     "edit_campsite/{campsiteId}",
     CREATE_LOTTERY_ROUTE,
-    "edit_lottery/{lotteryId}"
+    "edit_lottery/{lotteryId}",
+    "owner_messages/{reservationId}"
 )
 
 /**
@@ -93,7 +108,11 @@ fun OwnerApp(
     // id lookup (getEntrantsByIds) is used here, which does not depend on it.
     entrantRepository: EntrantRepository = remember(ownerId) { FirestoreEntrantRepo(ownerId) },
     reservationRepository: ReservationRecordRepository = remember { FirestoreReservationRecordRepo() },
-    monitorDraws: Boolean = true
+    messageRepository: MessageRepository = remember { FirestoreMessageRepo() },
+    messageLogRepository: MessageLogRepository = remember { FirestoreMessageLogRepo() },
+    monitorDraws: Boolean = true,
+    onSwitchRoles: (() -> Unit)? = null,
+    ownerRepository: OwnerRepository = remember(ownerId) { FirestoreOwnerRepo(ownerId) }
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -105,6 +124,11 @@ fun OwnerApp(
 
     Scaffold(
         modifier = modifier,
+        topBar = {
+            if (route == "owner_profile" && onSwitchRoles != null) {
+                TextButton(onClick = onSwitchRoles) { Text("Switch roles") }
+            }
+        },
         bottomBar = {
             if ((route ?: "") !in formRoutes) OwnerBottomBar(navController, route)
         }
@@ -114,6 +138,10 @@ fun OwnerApp(
             startDestination = "my_campsites",
             modifier = Modifier.padding(innerPadding)
         ) {
+            composable("owner_profile") {
+                OwnerProfileScreen(repository = ownerRepository)
+            }
+
             // list of the owner's campsites (US 02.03.01)
             composable("my_campsites") {
                 MyCampsitesScreen(
@@ -216,7 +244,8 @@ fun OwnerApp(
                     ownerId = ownerId,
                     lotteryId = lotteryId,
                     onEditClick = { navController.navigate("edit_lottery/$it") },
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { navController.popBackStack() },
+                    notificationService = remember { NotificationService() }
                 )
             }
 
@@ -234,10 +263,35 @@ fun OwnerApp(
             }
 
             // reservations for the owner's campsites (US 02.07.01, 02.07.02, 02.07.03)
+            // notifications the owner has sent, including draw results
+            composable("sent_notifications") {
+                SentNotificationsScreen(
+                    repository = remember { FirestoreNotificationRepo() },
+                    ownerId = ownerId
+                )
+            }
+
             composable("owner_reservations") {
                 OwnerReservationsScreen(
                     repository = reservationRepository,
-                    ownerId = ownerId
+                    ownerId = ownerId,
+                    onMessageClick = { reservation ->
+                        navController.navigate("owner_messages/" + reservation.id)
+                    }
+                )
+            }
+
+            // chat with the entrant who reserved (US 02.12.01)
+            composable("owner_messages/{reservationId}") { entry ->
+                val reservationId = entry.arguments?.getString("reservationId") ?: ""
+                ChatScreen(
+                    reservationId = reservationId,
+                    viewerRole = ROLE_OWNER,
+                    viewerId = ownerId,
+                    reservationRepository = reservationRepository,
+                    messageRepository = messageRepository,
+                    messageLogRepository = messageLogRepository,
+                    onBack = { navController.popBackStack() }
                 )
             }
         }
@@ -251,7 +305,9 @@ private fun OwnerBottomBar(navController: NavHostController, route: String?) {
     val items = listOf(
         Triple("my_campsites", "Campsites", Icons.Filled.Home),
         Triple("lotteries", "Lotteries", Icons.AutoMirrored.Filled.List),
-        Triple("owner_reservations", "Reservations", Icons.Filled.DateRange)
+        Triple("owner_reservations", "Reservations", Icons.Filled.DateRange),
+        Triple("sent_notifications", "Notifications", Icons.Filled.Notifications),
+        Triple("owner_profile", "Profile", Icons.Filled.Person)
     )
     NavigationBar(containerColor = CampPurpleSecondary) {
         items.forEach { (target, label, icon) ->
@@ -260,10 +316,11 @@ private fun OwnerBottomBar(navController: NavHostController, route: String?) {
             var selected = false
             if (target == "lotteries") {
                 selected = current in lotteryRoutes
-            } else if (target == "owner_reservations") {
-                selected = current == "owner_reservations"
+            } else if (target == "owner_reservations" || target == "sent_notifications" || target == "owner_profile") {
+                selected = current == target
             } else {
-                selected = current !in lotteryRoutes && current != "owner_reservations"
+                selected = current !in lotteryRoutes && current != "owner_reservations" &&
+                    current != "sent_notifications" && current != "owner_profile"
             }
             NavigationBarItem(
                 selected = selected,

@@ -1,4 +1,6 @@
-package com.example.camp_serve.model
+package com.example.camp_serve.service
+
+import com.example.camp_serve.model.Reservation
 
 /*
  * ReservationCsv.kt

@@ -1,3 +1,4 @@
+// Displays notification and message logs to administrators.
 package com.example.camp_serve.ui.admin.logs
 
 import androidx.compose.foundation.background

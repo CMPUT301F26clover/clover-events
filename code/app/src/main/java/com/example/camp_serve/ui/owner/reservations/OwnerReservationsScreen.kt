@@ -29,10 +29,10 @@ import androidx.compose.ui.unit.dp
 import com.example.camp_serve.data.ReservationRecordRepository
 import com.example.camp_serve.data.TempReservationRecordRepo
 import com.example.camp_serve.model.Reservation
-import com.example.camp_serve.model.activeReservations
-import com.example.camp_serve.model.cancelledReservations
-import com.example.camp_serve.model.pastReservations
-import com.example.camp_serve.model.todayString
+import com.example.camp_serve.service.activeReservations
+import com.example.camp_serve.service.cancelledReservations
+import com.example.camp_serve.service.pastReservations
+import com.example.camp_serve.service.todayString
 import com.example.camp_serve.ui.entrant.reservations.ReservationRow
 import kotlinx.coroutines.launch
 
@@ -51,6 +51,7 @@ import kotlinx.coroutines.launch
  * @param ownerId the owner's device id
  * @param today today's date as "YYYY-MM-DD" (tests can pass a fixed date)
  * @param onReservationClick called when the owner taps a past or cancelled reservation
+ * @param onMessageClick called when the owner taps "Message entrant" on an active reservation
  */
 @Composable
 fun OwnerReservationsScreen(
@@ -58,7 +59,8 @@ fun OwnerReservationsScreen(
     ownerId: String,
     modifier: Modifier = Modifier,
     today: String = todayString(),
-    onReservationClick: (Reservation) -> Unit = {}
+    onReservationClick: (Reservation) -> Unit = {},
+    onMessageClick: (Reservation) -> Unit = {}
 ) {
     var loading by remember { mutableStateOf(true) }
     var allReservations by remember { mutableStateOf<List<Reservation>>(emptyList()) }
@@ -133,7 +135,10 @@ fun OwnerReservationsScreen(
                             } else {
                                 onReservationClick(reservation)
                             }
-                        }
+
+                        },
+                        buttonText = if (selectedTab == "active") "Message entrant" else null,
+                        onButtonClick = { onMessageClick(reservation) }
                     )
                 }
             }

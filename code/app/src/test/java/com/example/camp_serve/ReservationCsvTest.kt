@@ -1,9 +1,9 @@
 package com.example.camp_serve
 
 import com.example.camp_serve.model.Reservation
-import com.example.camp_serve.model.csvFileName
-import com.example.camp_serve.model.csvValue
-import com.example.camp_serve.model.reservationToCsv
+import com.example.camp_serve.service.csvFileName
+import com.example.camp_serve.service.csvValue
+import com.example.camp_serve.service.reservationToCsv
 import org.junit.Assert
 import org.junit.Test
 
