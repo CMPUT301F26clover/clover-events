@@ -8,7 +8,6 @@ import kotlinx.coroutines.tasks.await
  * UserRole.kt works out which roles (entrant, campsite owner, admin) a device has.
  * Every new device is saved as an entrant and campsite owner. Admin is only given
  * by setting isAdmin in the device's users document in Firestore.
- * Outstanding issues: none.
  */
 
 /**
@@ -43,6 +42,9 @@ enum class UserRole {
             }
         }
 
+        fun isEntrantRemoved(snapshot: DocumentSnapshot): Boolean =
+            isFlagTrue(snapshot.get("entrantRemoved"))
+
         /**
          * Maps a role string (lowercase/trimmed) to a [UserRole].
          * Defaults to [ENTRANT] for null or unrecognized strings.
@@ -62,22 +64,27 @@ enum class UserRole {
         /**
          * Extracts all assigned [UserRole]s from a Firestore document snapshot based on
          * `isEntrant`, `isOwner`, `isCampsiteOwner`, and `isAdmin` flags.
-         * If no flag is set, the legacy `role` field is used, defaulting to [ENTRANT].
+         * If no flag is set and the entrant was not removed, the legacy `role` field is used,
+         * defaulting to [ENTRANT].
          *
          * @param snapshot user document containing the role fields
          * @return the roles represented by the document
          */
         fun fromDocument(snapshot: DocumentSnapshot): Set<UserRole> {
             val roles = mutableSetOf<UserRole>()
-            if (isFlagTrue(snapshot.get("isEntrant"))) roles.add(ENTRANT)
+            val entrantRemoved = isEntrantRemoved(snapshot)
+            if (isFlagTrue(snapshot.get("isEntrant")) && !entrantRemoved) roles.add(ENTRANT)
             if (isFlagTrue(snapshot.get("isOwner")) || isFlagTrue(snapshot.get("isCampsiteOwner"))) roles.add(CAMPSITEOWNER)
             if (isFlagTrue(snapshot.get("isAdmin"))) roles.add(ADMIN)
 
-            // puts legacy format (without flags) into UserRole set
-            if (roles.isEmpty()) {
+            // puts legacy format (without flags) into UserRole set when entrant wasn't removed
+            if (roles.isEmpty() && !entrantRemoved) {
                 val roleStr = snapshot.getString("role")
                 if (roleStr != null) {
-                    roles.add(fromRoleString(roleStr))
+                    val mapped = fromRoleString(roleStr)
+                    if (mapped != ENTRANT || !entrantRemoved) {
+                        roles.add(mapped)
+                    }
                 } else {
                     roles.add(ENTRANT)
                 }

@@ -26,6 +26,51 @@ interface LotteryCancellation {
     suspend fun cancelForOwner(ownerId: String): Int
 }
 
+fun interface LotteryWaitlistRemoval {
+
+    /**
+     * Removes the entrant from every waiting list they are on and can still leave.
+     *
+     * @param entrantId the entrant's id
+     * @return how many waiting lists they were removed from
+     */
+    suspend fun removeEntrant(entrantId: String): Int
+}
+
+/**
+ * Finds the waiting lists an entrant is on in Firestore ("waitingLists/{lotteryId}")
+ * and leaves each one through [LotteryRepository.leaveLottery], which validates and
+ * updates inside a transaction. Lotteries whose registration has ended or are no longer
+ * open throw [IllegalStateException] and are skipped so draw history stays intact.
+ *
+ * @param db the Firestore instance
+ * @param lotteryRepo used to leave each matching lottery
+ */
+class FirestoreLotteryWaitlistRemoval(
+    private val db: FirebaseFirestore = FirebaseFirestore.getInstance(),
+    private val lotteryRepo: LotteryRepository = FirestoreLotteryRepo(db)
+) : LotteryWaitlistRemoval {
+
+    override suspend fun removeEntrant(entrantId: String): Int {
+        require(entrantId.isNotBlank()) { "Entrant ID must not be blank." }
+        val docs = db.collection("waitingLists").get().await().documents
+        var removed = 0
+        for (doc in docs) {
+            val saved = doc.toObject(WaitingListDocument::class.java) ?: continue
+            val isListed = saved.entries.any { it.id == entrantId }
+            if (!isListed) continue
+            try {
+                if (lotteryRepo.leaveLottery(doc.id, entrantId)) {
+                    removed++
+                }
+            } catch (_: IllegalStateException) {
+                // Registration has ended or lottery is no longer open; leave draw history alone.
+            }
+        }
+        return removed
+    }
+}
+
 /**
  * Cancels lotteries in Firestore with a one-field update of "state".
  *

@@ -1,6 +1,7 @@
 package com.example.camp_serve.data
 
 import com.example.camp_serve.model.Entrant
+import com.example.camp_serve.model.UserRole
 import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
@@ -9,8 +10,6 @@ import kotlinx.coroutines.tasks.await
  * FirestoreEntrantRepo.kt stores the entrant profile in Cloud Firestore
  * It replaces TempEntrantRepo so profile changes survive app restarts.
  * Screens only see the EntrantRepository interface.
- *
- * Outstanding issues: none
  */
 
 /**
@@ -29,14 +28,14 @@ class FirestoreEntrantRepo(
 
         // Firestore allows at most 30 values in one whereIn filter.
         const val MAX_IDS_PER_QUERY = 30
-
     }
 
     private fun entrantDoc() = db.collection(COLLECTION).document(entrantId)
 
     /**
-     * Loads this device's entrant. If none is stored yet, a blank entrant is
-     * created and saved so first-time users don't get an empty result.
+     * Loads this device's entrant. If none is stored yet and the entrant has not
+     * been removed, a blank entrant is created and saved so first-time users don't
+     * get an empty result.
      *
      * @return the stored (or newly created) entrant
      * @throws Exception if Firestore can't be reached
@@ -46,6 +45,10 @@ class FirestoreEntrantRepo(
         val existing = snapshot.toObject(Entrant::class.java)
         if (existing != null) {
             return existing
+        }
+        val userDoc = db.collection("users").document(entrantId).get().await()
+        if (userDoc.exists() && UserRole.isEntrantRemoved(userDoc)) {
+            throw IllegalStateException("Entrant account has been removed.")
         }
         val blank = Entrant(id = entrantId)
         entrantDoc().set(blank).await()

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,17 +19,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.example.camp_serve.data.DeviceId
-import com.example.camp_serve.data.FirestoreEntrantRepo
 import com.example.camp_serve.data.FirestoreCampsiteRepo
+import com.example.camp_serve.data.FirestoreEntrantRepo
 import com.example.camp_serve.model.UserRole
+import com.example.camp_serve.service.CampsiteQrCode
+import com.example.camp_serve.service.PushNotifier
 import com.example.camp_serve.ui.PromptScreen
 import com.example.camp_serve.ui.admin.AdminApp
 import com.example.camp_serve.ui.entrant.EntrantApp
+import com.example.camp_serve.ui.entrant.alerts.PushNotificationListener
 import com.example.camp_serve.ui.owner.OwnerApp
 import com.example.camp_serve.ui.theme.CampserveTheme
-import com.example.camp_serve.service.CampsiteQrCode
-import com.example.camp_serve.service.PushNotifier
-import com.example.camp_serve.ui.entrant.alerts.PushNotificationListener
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.tasks.await
 
 /** Hosts role selection and opens the appropriate app for this device. */
 class MainActivity : ComponentActivity() {
@@ -63,18 +66,23 @@ class MainActivity : ComponentActivity() {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     var userRoles by remember { mutableStateOf<Set<UserRole>?>(null) }
                     var selectedRole by remember { mutableStateOf<UserRole?>(null) }
+                    var entrantRemoved by remember { mutableStateOf(false) }
 
                     // device notifications for this entrant, whichever view is open
                     PushNotificationListener(deviceId)
 
                     LaunchedEffect(deviceId) {
+                        val userDoc = try {
+                            FirebaseFirestore.getInstance().collection("users").document(deviceId).get().await()
+                        } catch (_: Exception) {
+                            null
+                        }
+                        entrantRemoved = userDoc != null && userDoc.exists() && UserRole.isEntrantRemoved(userDoc)
                         val roles = UserRole.determineUserRoles(deviceId)
                         userRoles = roles
-                        // Automatically select role if user only has 1 role
                         if ((scannedCampsiteId != null || openAlerts) && UserRole.ENTRANT in roles) {
                             selectedRole = UserRole.ENTRANT
                         } else if (roles.size == 1) {
-                            // Automatically select role if user only has 1 role
                             selectedRole = roles.first()
                         }
                     }
@@ -95,14 +103,12 @@ class MainActivity : ComponentActivity() {
                             // Role selected or auto-assigned
                             selectedRole != null -> when (selectedRole!!) {
                                 UserRole.ADMIN -> AdminApp(
-                                    onSwitchRoles = if (roles.size > 1) ({ selectedRole = null}) else null
+                                    onSwitchRoles = if (roles.size > 1) ({ selectedRole = null }) else null
                                 )
                                 UserRole.CAMPSITEOWNER -> OwnerApp(
                                     ownerId = deviceId,
                                     onSwitchRoles = if (roles.size > 1) ({ selectedRole = null }) else null
                                 )
-                                // the entrant's profile and notification setting are saved
-                                // in Firestore
                                 UserRole.ENTRANT -> EntrantApp(
                                     entrantRepository = remember { FirestoreEntrantRepo(deviceId) },
                                     campsiteRepository = remember { FirestoreCampsiteRepo() },
@@ -119,8 +125,13 @@ class MainActivity : ComponentActivity() {
                                     selectedRole = chosen
                                 }
                             )
-                            // Default fallback
-                            else -> EntrantApp(
+                            // Removed entrant with no remaining active role
+                            entrantRemoved && roles.isEmpty() -> Text(
+                                text = "This entrant account has been removed.",
+                                modifier = Modifier.align(Alignment.Center)
+                            )
+                            // Default fallback when entrant was not removed
+                            !entrantRemoved -> EntrantApp(
                                 entrantRepository = remember { FirestoreEntrantRepo(deviceId) },
                                 campsiteRepository = remember { FirestoreCampsiteRepo() },
                                 startCampsiteId = scannedCampsiteId,

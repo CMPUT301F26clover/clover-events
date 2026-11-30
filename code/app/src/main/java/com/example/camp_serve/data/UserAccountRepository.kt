@@ -5,12 +5,12 @@ import com.example.camp_serve.model.UserRole
 /*
  * UserAccountRepository.kt
  * Reads and changes a device's account in the "users" collection (the roles
- * UserRole.determineUserRoles works out). Used by the admin to remove owners (US 03.xx).
- * Outstanding issues: none.
+ * UserRole.determineUserRoles works out). Used by the admin to remove owners
+ * and entrants (US 03.02.01).
  */
 
 /**
- * Loads roles and takes the owner role away from an account.
+ * Loads roles and updates role removal flags on a user account.
  */
 interface UserAccountRepository {
 
@@ -37,4 +37,11 @@ interface UserAccountRepository {
      * @param id the account's device id
      */
     suspend fun removeOwnerRole(id: String)
+
+    /**
+     * Takes away the entrant role and marks the entrant as removed.
+     *
+     * @param id the account's device id
+     */
+    suspend fun removeEntrantRole(id: String)
 }
