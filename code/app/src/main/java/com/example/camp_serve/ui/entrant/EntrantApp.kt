@@ -40,7 +40,6 @@ import com.example.camp_serve.ui.entrant.reservations.MyReservationsScreen
 import com.example.camp_serve.ui.entrant.reservations.ReservationConfirmationScreen
 import com.example.camp_serve.ui.entrant.reviews.ReviewScreen
 import kotlin.String
-<<<<<<< HEAD
 import com.example.camp_serve.data.WinsRepository
 import com.example.camp_serve.data.TempWinsRepo
 import com.example.camp_serve.ui.entrant.wins.MyWinsScreen
@@ -48,14 +47,14 @@ import com.example.camp_serve.ui.entrant.reserve.ReserveRoute
 import com.example.camp_serve.data.TempReservationRepo
 import com.example.camp_serve.data.ReservationRepository
 
-=======
+
 import com.example.camp_serve.ui.entrant.messages.ChatScreen
 import com.example.camp_serve.data.FirestoreMessageLogRepo
 import com.example.camp_serve.data.FirestoreMessageRepo
 import com.example.camp_serve.data.MessageLogRepository
 import com.example.camp_serve.data.MessageRepository
 import com.example.camp_serve.model.ROLE_ENTRANT
->>>>>>> 5ebaea3085811b9a8b85dc3f21c3453b55e08067
+
 /**
  * Top-level entrant navigation container with a bottom bar for the main destinations.
  *
@@ -85,7 +84,7 @@ fun EntrantApp(
 
 
     winsRepository: WinsRepository = TempWinsRepo(),
-    reservationRepositoryMock: ReservationRepository = TempReservationRepo()
+    reservationRepositoryMock: ReservationRepository = TempReservationRepo(),
 
     openAlerts: Boolean = false,
     onScannedCampsiteOpened: () -> Unit = {},
@@ -111,26 +110,14 @@ fun EntrantApp(
         }
     }
 
-<<<<<<< HEAD
-    NavHost(
-        navController = navController,
-        startDestination = "my_wins",
-        modifier = modifier
-    ) {
-        // 1. Campsites List Screen
-        composable("campsites") {
-            CampsitesScreen(
-                navController = navController,
-                repository = campsiteRepository
-            )
-=======
+
     // open Alerts once when the app was opened from a device notification
     var openedAlerts by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(openAlerts) {
         if (openAlerts && !openedAlerts) {
             openedAlerts = true
             navController.navigate("alerts")
->>>>>>> 5ebaea3085811b9a8b85dc3f21c3453b55e08067
+
         }
     }
 
@@ -251,28 +238,29 @@ fun EntrantApp(
                     onBack = { navController.popBackStack() }
                 )
             }
-        }
 
-        // 7. My Wins / Invitations Screen (US 01.04.01, US 01.04.02, US 01.04.03)
-        composable("my_wins") {
-            MyWinsScreen(
-                repository = winsRepository,
-                entrantId = entrantId,
-                onReserveClick = { offer ->
-                    navController.navigate("reserve")
-                }
-            )
-        }
 
-        // 8. Reserve Screen (US 01.04.01, US 01.04.02, US 01.04.03)
-        composable("reserve") {
-            ReserveRoute(
-                repository = reservationRepositoryMock,
-                recordRepository = reservationRepository,
-                entrantId = entrantId,
-                entrantName = "Entrant Name",
-                onDone = { navController.popBackStack() }
-            )
+            // 7. My Wins / Invitations Screen (US 01.04.01, US 01.04.02, US 01.04.03)
+            composable("my_wins") {
+                MyWinsScreen(
+                    repository = winsRepository,
+                    entrantId = entrantId,
+                    onReserveClick = { offer ->
+                        navController.navigate("reserve")
+                    }
+                )
+            }
+
+            // 8. Reserve Screen (US 01.04.01, US 01.04.02, US 01.04.03)
+            composable("reserve") {
+                ReserveRoute(
+                    repository = reservationRepositoryMock,
+                    recordRepository = reservationRepository,
+                    entrantId = entrantId,
+                    entrantName = "Entrant Name",
+                    onDone = { navController.popBackStack() }
+                )
+            }
         }
 
 
