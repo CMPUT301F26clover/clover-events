@@ -32,8 +32,8 @@ import androidx.core.content.FileProvider
 import com.example.camp_serve.data.ReservationRecordRepository
 import com.example.camp_serve.data.TempReservationRecordRepo
 import com.example.camp_serve.model.Reservation
-import com.example.camp_serve.model.csvFileName
-import com.example.camp_serve.model.reservationToCsv
+import com.example.camp_serve.service.csvFileName
+import com.example.camp_serve.service.reservationToCsv
 import java.io.File
 
 /*
