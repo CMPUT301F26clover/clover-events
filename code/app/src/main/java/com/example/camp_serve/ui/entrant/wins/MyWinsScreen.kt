@@ -15,9 +15,10 @@ import kotlinx.coroutines.launch
 
 /*
  * MyWinsScreen.kt
- * "My Wins" tab: the entrant's lottery wins, with the dates they can book, a Reserve
- * button for each win and a Decline button.
- * Booking and declining can be disabled until persistent offer handling is available.
+ * "My Wins" tab: the entrant's lottery wins, configured campsite dates and a
+ * Decline button. The Reserve button is optional.
+ * Outstanding issues: online booking is disabled and dates are not checked
+ * against existing reservations.
  */
 
 /**

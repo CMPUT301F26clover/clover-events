@@ -9,8 +9,7 @@ import kotlinx.coroutines.tasks.await
  * Cancels every lottery of one owner by setting its state to CLOSED. A closed
  * lottery can't be joined, drawn or booked (see Lottery.refreshState and
  * Lottery.drawIfReady) and still loads normally.
- * Outstanding issues: the collection name below must match the one
- * FirestoreLotteryRepo uses for lottery documents.
+ * The collection name must stay consistent with FirestoreLotteryRepo.
  */
 
 /**

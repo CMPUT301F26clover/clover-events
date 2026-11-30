@@ -6,7 +6,7 @@ import com.example.camp_serve.model.Review
  * TempReviewRepo.kt
  * A fake ReviewRepository that keeps reviews in a list.
  * Used in tests and previews so they don't need Firestore.
- * Outstanding issues: data is lost when the app closes (on purpose).
+ * Data is intentionally kept only in memory.
  */
 
 /**

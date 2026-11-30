@@ -5,8 +5,9 @@ import com.example.camp_serve.model.StayDates
 
 /*
  * TempReservationRepo.kt
- * Sample offer data for the Reserve screen, until offers come from lotteries.
- * Outstanding issues: ids are made up, not real campsites.
+ * Sample offer data for previews and the unfinished Reserve route.
+ * Outstanding issues: the route still uses this sample instead of a selected
+ * Firestore offer; its campsite and owner IDs are not real.
  */
 
 /** A sample win at Lakeview Campsite with three stays to choose from, for tests and previews. */

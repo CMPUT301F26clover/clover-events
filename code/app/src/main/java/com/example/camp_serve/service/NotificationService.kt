@@ -25,8 +25,9 @@ import java.util.UUID
  * no alert, but the draw result itself is still saved on the lottery.
  * Every notification is also written to the admin notification log.
  *
- * Outstanding issues: notifications are written after the draw is saved. If the
- * device goes offline in between, those notices are not resent.
+ * Outstanding issues: draw notifications are written after the draw is saved.
+ * The draw service retries the notification hook a limited number of times, but
+ * there is no durable retry if those attempts fail or the process stops.
  */
 
 /**

@@ -47,7 +47,8 @@ import androidx.compose.ui.text.input.ImeAction
  * Entrant profile screen. Shows the profile first (name, email, phone).
  * "Edit" switches to a form for changing name, email and phone (US 01.07.03).
  * "Delete Profile" asks for confirmation, then deletes the profile (US 01.08.01).
- * Outstanding issues: no navigation yet and the app policy link
+ * Outstanding issues: the app policy link is not implemented, and deleting a
+ * profile does not navigate away from the deletion message.
  *
  * @param repository where the profile is loaded from and saved to
  * @param onProfileDeleted called after the profile has been deleted

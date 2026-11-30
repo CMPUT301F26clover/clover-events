@@ -7,7 +7,7 @@ import com.example.camp_serve.model.Reservation
  * A fake ReservationRecordRepository that keeps reservations in a list.
  * Used in tests and previews so they don't need Firestore.
  * Not the same as TempReservationRepo, which is for the lottery winner's offer.
- * Outstanding issues: data is lost when the app closes (on purpose).
+ * Data is intentionally kept only in memory.
  */
 
 /**
