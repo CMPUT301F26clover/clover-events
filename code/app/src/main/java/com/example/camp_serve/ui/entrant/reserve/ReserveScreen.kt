@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.camp_serve.data.EntrantRepository
 import com.example.camp_serve.data.ReservationRecordRepository
 import com.example.camp_serve.data.ReservationRepository
 import com.example.camp_serve.data.sampleOffer
@@ -36,6 +37,7 @@ import com.example.camp_serve.model.CampsiteOffer
 import com.example.camp_serve.model.Reservation
 import com.example.camp_serve.model.StayDates
 import com.example.camp_serve.ui.theme.CampserveTheme
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /*
@@ -90,7 +92,7 @@ fun buildReservation(
  * @param repository where the offer is loaded from and the answer recorded
  * @param recordRepository where the reservation is saved
  * @param entrantId id of the signed-in entrant
- * @param entrantName name of the signed-in entrant
+ * @param entrantRepository loads the current entrant's profile when reserving
  * @param onDone called after the entrant reserved or declined
  */
 @Composable
@@ -98,7 +100,7 @@ fun ReserveRoute(
     repository: ReservationRepository,
     recordRepository: ReservationRecordRepository,
     entrantId: String,
-    entrantName: String,
+    entrantRepository: EntrantRepository,
     modifier: Modifier = Modifier,
     onDone: () -> Unit = {}
 ) {
@@ -136,14 +138,21 @@ fun ReserveRoute(
                 onReserve = { stay ->
                     scope.launch {
                         try {
+                            val entrantName = entrantRepository.getEntrant().name.trim()
+                            if (entrantName.isBlank()) {
+                                error = "Add your name in your profile before reserving."
+                                return@launch
+                            }
                             repository.reserve(offer.id, stay)
                             recordRepository.addReservation(
                                 buildReservation(offer, stay, entrantId, entrantName)
                             )
                             result = "Reserved ${offer.campsite} for ${stay.label}."
                             onDone()
+                        } catch (e: CancellationException) {
+                            throw e
                         } catch (e: Exception) {
-                            error = "Couldn't save your reservation. Please try again."
+                            error = "Couldn't load your profile or save your reservation. Please try again."
                         }
                     }
                 },

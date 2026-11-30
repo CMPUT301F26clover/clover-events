@@ -257,7 +257,7 @@ fun EntrantApp(
                     repository = reservationRepositoryMock,
                     recordRepository = reservationRepository,
                     entrantId = entrantId,
-                    entrantName = "Entrant Name",
+                    entrantRepository = entrantRepository,
                     onDone = { navController.popBackStack() }
                 )
             }
