@@ -1,3 +1,4 @@
+// Displays lottery information and entry actions for a campsite.
 package com.example.camp_serve.ui.entrant.campsites
 
 import androidx.compose.foundation.layout.Column

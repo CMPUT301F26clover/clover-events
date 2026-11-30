@@ -1,3 +1,4 @@
+// Defines the entrant profile data model.
 package com.example.camp_serve.model
 
 /**

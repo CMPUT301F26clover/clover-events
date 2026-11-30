@@ -1,3 +1,4 @@
+// Defines storage operations for owner message logs.
 package com.example.camp_serve.data
 
 import com.example.camp_serve.model.MessageLog

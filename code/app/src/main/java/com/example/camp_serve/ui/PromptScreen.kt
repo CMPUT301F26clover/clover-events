@@ -1,3 +1,4 @@
+// Displays role selection for users with multiple roles.
 package com.example.camp_serve.ui
 
 import androidx.compose.foundation.layout.Arrangement

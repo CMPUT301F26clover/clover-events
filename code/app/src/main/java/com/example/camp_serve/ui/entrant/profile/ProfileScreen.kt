@@ -1,3 +1,4 @@
+// Displays and edits the entrant profile.
 package com.example.camp_serve.ui.entrant.profile
 
 import androidx.compose.foundation.Image
@@ -38,6 +39,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.camp_serve.R
 import com.example.camp_serve.data.EntrantRepository
+import com.example.camp_serve.service.SharedProfileSaver
 import com.example.camp_serve.model.Entrant
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
@@ -59,7 +61,8 @@ import androidx.compose.ui.text.input.ImeAction
 fun ProfileScreen (
     repository: EntrantRepository,
     modifier: Modifier = Modifier,
-    onProfileDeleted : () -> Unit = {}
+    onProfileDeleted : () -> Unit = {},
+    sharedProfileSaver: SharedProfileSaver? = null
 ) {
     val scope = rememberCoroutineScope()
     var loading by remember { mutableStateOf(true) }
@@ -205,14 +208,15 @@ fun ProfileScreen (
                                         email = email.trim(),
                                         phone = phone.trim()
                                     )
-                                    repository.updateEntrant(updated)
+                                    if (sharedProfileSaver != null) sharedProfileSaver.saveEntrant(updated)
+                                    else repository.updateEntrant(updated)
                                     current = updated
                                     status = "Profile saved successfully"
                                     editing = false
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
-                                    saveError = "Could not save. Check your connection and try again."
+                                    saveError = if (sharedProfileSaver != null) "Could not update both profiles. One may have been saved; please try again." else "Could not save. Check your connection and try again."
                                 } finally {
                                     saving = false
                                 }
