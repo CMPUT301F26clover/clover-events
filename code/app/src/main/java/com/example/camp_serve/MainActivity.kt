@@ -23,7 +23,6 @@ import com.example.camp_serve.data.FirestoreEntrantRepo
 import com.example.camp_serve.data.FirestoreOwnerRepo
 import com.example.camp_serve.service.SharedProfileSaver
 import com.example.camp_serve.data.FirestoreCampsiteRepo
-import com.example.camp_serve.data.FirestoreEntrantRepo
 import com.example.camp_serve.model.UserRole
 import com.example.camp_serve.service.CampsiteQrCode
 import com.example.camp_serve.service.PushNotifier

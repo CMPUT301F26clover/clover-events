@@ -11,6 +11,7 @@ package com.example.camp_serve.model
  * @property email contact email
  * @property phone optional phone number, empty if not given
  * @property notificationEnabled false if the entrant opted out of notifications
+ * @property imageUrl download URL of the profile picture in Firebase Storage, empty if none (US 01.08.02)
  */
 
 data class Entrant(
@@ -19,5 +20,5 @@ data class Entrant(
     val email: String = "",
     val phone: String = "",
     val notificationEnabled: Boolean = true,
+    val imageUrl: String = "",
 )
-
