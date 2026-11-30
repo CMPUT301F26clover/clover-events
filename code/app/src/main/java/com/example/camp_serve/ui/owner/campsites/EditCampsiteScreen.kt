@@ -34,14 +34,16 @@ import kotlinx.coroutines.launch
  * EditCampsiteScreen.kt
  * Lets an owner change the details of one of their campsites (US 02.01.03, US 02.01.02).
  * Uses the same checks as the register form (CampsiteValidation.kt).
- * TODO: editing map location, image and available dates isn't added yet.
+ * TODO: editing image and available dates isn't added yet.
  */
 
 /**
  * Form filled in with a campsite's current details so the owner can change them.
+ * Coordinates can be entered directly or selected on the map and are validated before saving.
  *
  * @param repository where the campsite is loaded from and saved to
  * @param campsiteId id of the campsite being edited
+ * @param modifier layout modifier for the form
  * @param onSaved called after the changes are saved
  * @param onCancel called when the owner leaves without saving
  */
@@ -61,6 +63,9 @@ fun EditCampsiteScreen(
     // what's in each box
     var name by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
+    var latitude by remember { mutableStateOf("") }
+    var longitude by remember { mutableStateOf("") }
+    var showMap by remember { mutableStateOf(false) }
     var description by remember { mutableStateOf("") }
     var occupancy by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
@@ -77,6 +82,8 @@ fun EditCampsiteScreen(
             original = campsite
             name = campsite.name
             location = campsite.location
+            latitude = campsite.latitude.toString()
+            longitude = campsite.longitude.toString()
             description = campsite.description
             occupancy = campsite.maxOccupancy.toString()
             price = campsite.price.toString()
@@ -85,6 +92,19 @@ fun EditCampsiteScreen(
             tags = campsite.tags.joinToString(", ")
         }
         loading = false
+    }
+
+    if (showMap) {
+        CampsiteLocationPicker(
+            latitude = latitude.toDoubleOrNull(),
+            longitude = longitude.toDoubleOrNull(),
+            onDismiss = { showMap = false },
+            onSelect = { lat, lon ->
+                latitude = lat.toString()
+                longitude = lon.toString()
+                showMap = false
+            }
+        )
     }
 
     Column(
@@ -115,6 +135,24 @@ fun EditCampsiteScreen(
                 value = location,
                 onValueChange = { location = it },
                 label = { Text("Location *") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Button(onClick = { showMap = true }) {
+                Text("Choose location on map")
+            }
+
+            OutlinedTextField(
+                value = latitude,
+                onValueChange = { latitude = it },
+                label = { Text("Latitude * (-90 to 90)") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = longitude,
+                onValueChange = { longitude = it },
+                label = { Text("Longitude * (-180 to 180)") },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -173,6 +211,10 @@ fun EditCampsiteScreen(
                         error = "Name is required"
                     } else if (!isValidText(location)) {
                         error = "Location is required"
+                    } else if (!isValidLatitude(latitude)) {
+                        error = "Latitude must be a number between -90 and 90"
+                    } else if (!isValidLongitude(longitude)) {
+                        error = "Longitude must be a number between -180 and 180"
                     } else if (!isValidOccupancy(occupancy)) {
                         error = "Max occupancy must be a whole number, at least 1"
                     } else if (!isValidPrice(price)) {
@@ -183,6 +225,8 @@ fun EditCampsiteScreen(
                         val updated = original!!.copy(
                             name = name.trim(),
                             location = location.trim(),
+                            latitude = latitude.trim().toDouble(),
+                            longitude = longitude.trim().toDouble(),
                             description = description.trim(),
                             maxOccupancy = occupancy.trim().toInt(),
                             price = price.trim().toDouble(),
