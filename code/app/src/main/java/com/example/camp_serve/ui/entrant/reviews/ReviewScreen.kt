@@ -36,11 +36,11 @@ import com.example.camp_serve.data.ReviewRepository
 import com.example.camp_serve.data.TempCampsiteRepo
 import com.example.camp_serve.data.TempReservationRecordRepo
 import com.example.camp_serve.data.TempReviewRepo
-import com.example.camp_serve.model.MAX_RATING
+import com.example.camp_serve.service.MAX_RATING
 import com.example.camp_serve.model.Reservation
 import com.example.camp_serve.model.Review
-import com.example.camp_serve.model.averageRating
-import com.example.camp_serve.model.validateReview
+import com.example.camp_serve.service.averageRating
+import com.example.camp_serve.service.validateReview
 import kotlinx.coroutines.launch
 
 /*

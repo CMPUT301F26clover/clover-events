@@ -1,4 +1,9 @@
-package com.example.camp_serve.model
+package com.example.camp_serve.service
+
+import com.example.camp_serve.model.Message
+import com.example.camp_serve.model.Reservation
+import com.example.camp_serve.model.ROLE_ENTRANT
+import com.example.camp_serve.model.ROLE_OWNER
 
 /*
  * MessageRules.kt
