@@ -46,8 +46,8 @@ import com.example.camp_serve.data.WinsRepository
 import com.example.camp_serve.data.FirestoreWinsRepo
 import com.example.camp_serve.ui.entrant.wins.MyWinsScreen
 import com.example.camp_serve.ui.entrant.reserve.ReserveRoute
-import com.example.camp_serve.data.TempReservationRepo
-import com.example.camp_serve.data.ReservationRepository
+import com.example.camp_serve.service.NotificationService
+import com.example.camp_serve.service.ReservationNotices
 
 
 import com.example.camp_serve.ui.entrant.messages.ChatScreen
@@ -64,7 +64,9 @@ import com.example.camp_serve.model.ROLE_ENTRANT
  * @param campsiteRepository repository for fetching campsite data
  * @param entrantRepository repository for managing entrant profile data
  * @param lotteryRepository lottery storage; null uses the app's default Firestore database
- * @param reservationRepository where the entrant's reservations are loaded from
+ * @param reservationRepository where the entrant's reservations are loaded from; by default
+ *   cancelling one also sends the entrant a cancellation notification
+ * @param winsRepository the entrant's lottery wins, reserved or declined from My Wins
  * @param reviewRepository where the entrant's ratings and reviews are saved
  * @param startCampsiteId id of a campsite to open right away, e.g. from a scanned QR code
  * @param alertRepository the entrant's notifications (US 01.03.01); null uses Firestore
@@ -79,14 +81,15 @@ fun EntrantApp(
     campsiteRepository: CampsiteRepository = remember { TempCampsiteRepo() },
     entrantRepository: EntrantRepository = remember { TempEntrantRepo() },
     lotteryRepository: LotteryRepository? = null,
-    reservationRepository: ReservationRecordRepository = remember { FirestoreReservationRecordRepo() },
+    reservationRepository: ReservationRecordRepository = remember {
+        ReservationNotices(FirestoreReservationRecordRepo())
+    },
     reviewRepository: ReviewRepository = remember { FirestoreReviewRepo() },
     startCampsiteId: String? = null,
     alertRepository: AlertRepository? = null,
 
 
     winsRepository: WinsRepository = remember { FirestoreWinsRepo() },
-    reservationRepositoryMock: ReservationRepository = TempReservationRepo(),
 
     openAlerts: Boolean = false,
     onScannedCampsiteOpened: () -> Unit = {},
@@ -105,6 +108,9 @@ fun EntrantApp(
 
     // this entrant's notifications, saved in Firestore (US 01.03.01)
     val alerts = alertRepository ?: remember(entrantId) { NotificationAlertRepo(entrantId) }
+
+    // sends the reservation confirmation; Firestore is only used once something is sent
+    val reservationNotices = remember { NotificationService() }
 
     LaunchedEffect(startCampsiteId) {
         if (startCampsiteId != null) {
@@ -244,26 +250,34 @@ fun EntrantApp(
             }
 
 
-            // 7. My Wins / Invitations Screen (US 01.04.01, US 01.04.02, US 01.04.03)
+            // 7. My Wins: one card per win, reserved or declined from here
             composable("my_wins") {
                 MyWinsScreen(
                     repository = winsRepository,
                     entrantId = entrantId,
-                    bookingEnabled = false,
-                    onReserveClick = { offer ->
-                        navController.navigate("reserve")
+                    onReserveClick = { lotteryId ->
+                        navController.navigate("reserve/${Uri.encode(lotteryId)}")
                     }
                 )
             }
 
-            // 8. Reserve Screen (US 01.04.01, US 01.04.02, US 01.04.03)
-            composable("reserve") {
+            // 8. Reserve: choose a campsite and nights, then reserve or decline the win.
+            // Reserving opens the confirmation; it then shows under Reservations.
+            composable("reserve/{lotteryId}") { backStackEntry ->
+                val lotteryId = backStackEntry.arguments?.getString("lotteryId") ?: ""
                 ReserveRoute(
-                    repository = reservationRepositoryMock,
-                    recordRepository = reservationRepository,
+                    winsRepository = winsRepository,
+                    lotteryId = lotteryId,
                     entrantId = entrantId,
                     entrantRepository = entrantRepository,
-                    onDone = { navController.popBackStack() }
+                    notificationService = reservationNotices,
+                    onReserved = { reservation ->
+                        navController.navigate("confirmation/" + reservation.id) {
+                            popUpTo("my_wins")
+                        }
+                    },
+                    onDeclined = { navController.popBackStack() },
+                    onBack = { navController.popBackStack() }
                 )
             }
         }

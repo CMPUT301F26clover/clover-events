@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.camp_serve.data.LotteryRepository
 import com.example.camp_serve.model.Lottery
+import com.example.camp_serve.ui.theme.CampPurple
 import com.example.camp_serve.ui.theme.CampSurfaceVariant
 import kotlinx.coroutines.CancellationException
 
@@ -122,18 +123,20 @@ fun LotteriesScreen(
             all.isEmpty() -> CenteredMessage("You haven't created any lotteries yet.")
             else -> {
                 val words = query.trim()
-                val shown = if (words.isEmpty()) all else all.filter { lottery ->
+                val matching = if (words.isEmpty()) all else all.filter { lottery ->
                     lottery.campsites.any {
                         it.name.contains(words, ignoreCase = true) ||
                             it.location.contains(words, ignoreCase = true)
                     }
                 }
+                // invitations waiting for an answer come first
+                val shown = matching.sortedByDescending { it.isInvited(ownerId) }
                 if (shown.isEmpty()) {
                     CenteredMessage("No lotteries match \"$words\".")
                 } else {
                     LazyColumn(Modifier.fillMaxSize()) {
                         items(shown, key = { it.id }) { lottery ->
-                            LotteryListRow(lottery, onClick = { onLotteryClick(lottery) })
+                            LotteryListRow(lottery, onClick = { onLotteryClick(lottery) }, viewerId = ownerId)
                             HorizontalDivider(color = CampSurfaceVariant)
                         }
                     }
@@ -143,8 +146,13 @@ fun LotteriesScreen(
     }
 }
 
+/**
+ * One lottery in a list.
+ *
+ * @param viewerId the signed-in owner; shared lotteries and invitations get a label for them
+ */
 @Composable
-internal fun LotteryListRow(lottery: Lottery, onClick: () -> Unit) {
+internal fun LotteryListRow(lottery: Lottery, onClick: () -> Unit, viewerId: String? = null) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -171,6 +179,15 @@ internal fun LotteryListRow(lottery: Lottery, onClick: () -> Unit) {
                 color = Color.DarkGray
             )
             Text(lottery.statusText(), fontSize = 12.sp, color = Color.DarkGray)
+            when {
+                viewerId == null -> Unit
+                lottery.isInvited(viewerId) ->
+                    Text("Invitation · tap to respond", fontSize = 12.sp, color = CampPurple, fontWeight = FontWeight.SemiBold)
+                lottery.ownerId != viewerId ->
+                    Text("Shared lottery", fontSize = 12.sp, color = CampPurple)
+                lottery.partnerOwnerIds.isNotEmpty() ->
+                    Text("Shared with other owners", fontSize = 12.sp, color = CampPurple)
+            }
         }
     }
 }

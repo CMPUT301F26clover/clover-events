@@ -5,29 +5,20 @@ import com.example.camp_serve.model.StayDates
 
 /*
  * TempReservationRepo.kt
- * Sample offer data for previews and the unfinished Reserve route.
- * Outstanding issues: the route still uses this sample instead of a selected
- * Firestore offer; its campsite and owner IDs are not real.
+ * A sample lottery win for previews and tests (see TempWinsRepo).
+ * Outstanding issues: its campsite and owner IDs are not real.
  */
 
-/** A sample win at Lakeview Campsite with three stays to choose from, for tests and previews. */
+/** A sample win at Lakeview Campsite with five free nights, for tests and previews. */
 val sampleOffer = CampsiteOffer(
     id = "1",
     campsiteId = "campsite-1",
     campsite = "Lakeview Campsite",
     ownerId = "owner-1",
-    availableDates = listOf(
-        StayDates("2027-07-04", "2027-07-06"),
-        StayDates("2027-07-11", "2027-07-13"),
-        StayDates("2027-07-18", "2027-07-20")
-    ),
+    availableDates = listOf("2027-07-04", "2027-07-05", "2027-07-06", "2027-07-11", "2027-07-12")
+        .map { StayDates(it, it) },
+    lotteryId = "lottery-1",
+    price = 65.0,
     rules = "Quiet hours 10 PM to 7 AM. No open fires during a fire ban. " +
             "Cancellations must be made 48 hours before arrival."
 )
-
-/** Fake [ReservationRepository] that returns [sampleOffer] and saves nothing. */
-class TempReservationRepo : ReservationRepository {
-    override suspend fun getOffer(): CampsiteOffer = sampleOffer
-    override suspend fun reserve(offerId: String, stay: StayDates) {}
-    override suspend fun decline(offerId: String) {}
-}

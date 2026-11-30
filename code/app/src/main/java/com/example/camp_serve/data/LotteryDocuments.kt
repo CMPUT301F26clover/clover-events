@@ -19,7 +19,11 @@ internal data class LotteryDocument(
     val state: String = Lottery.State.OPEN.name,
     val winnerIds: List<String> = emptyList(),
     val loserIds: List<String> = emptyList(),
-    val drawNumber: Long = 0
+    val drawNumber: Long = 0,
+    val invitedOwnerIds: List<String> = emptyList(),
+    val partnerOwnerIds: List<String> = emptyList(),
+    // invited and partner owners together, so one array query finds their shared lotteries
+    val participantIds: List<String> = emptyList()
 )
 
 /** Firestore representation of a lottery's waiting list. */
@@ -27,7 +31,9 @@ internal data class WaitingListDocument(
     val lotteryId: String = "",
     val ownerId: String = "",
     val capacity: Int? = null,
-    val entries: List<WaitingList.Entry> = emptyList()
+    val entries: List<WaitingList.Entry> = emptyList(),
+    // same as LotteryDocument.participantIds, so shared owners can load the waiting list
+    val participantIds: List<String> = emptyList()
 )
 
 /** A consistent snapshot of the two documents that make up one lottery. */
@@ -51,7 +57,9 @@ internal data class LotteryDocuments(
             bookingStart = lottery.bookingStart,
             bookingEnd = lottery.bookingEnd,
             winnerCount = lottery.winnerCount,
-            waitlistCapacity = lottery.waitlistCapacity
+            waitlistCapacity = lottery.waitlistCapacity,
+            invitedOwnerIds = lottery.invitedOwnerIds,
+            partnerOwnerIds = lottery.partnerOwnerIds
         ).apply {
             restore(
                 Lottery.State.valueOf(lottery.state),
@@ -78,15 +86,23 @@ internal data class LotteryDocuments(
                     state = lottery.state.name,
                     winnerIds = lottery.winnerIds.toList(),
                     loserIds = lottery.loserIds.toList(),
-                    drawNumber = lottery.drawNumber
+                    drawNumber = lottery.drawNumber,
+                    invitedOwnerIds = lottery.invitedOwnerIds.toList(),
+                    partnerOwnerIds = lottery.partnerOwnerIds.toList(),
+                    participantIds = participants(lottery)
                 ),
                 waitingList = WaitingListDocument(
                     lotteryId = lottery.id,
                     ownerId = lottery.ownerId,
                     capacity = lottery.waitlistCapacity,
-                    entries = lottery.getWaitingList(lottery.ownerId)
+                    entries = lottery.getWaitingList(lottery.ownerId),
+                    participantIds = participants(lottery)
                 )
             )
         }
+
+        /** Invited and partner owners, the ones other than the lottery's creator. */
+        fun participants(lottery: Lottery): List<String> =
+            (lottery.invitedOwnerIds + lottery.partnerOwnerIds).distinct()
     }
 }

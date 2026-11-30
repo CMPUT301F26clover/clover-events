@@ -81,18 +81,21 @@ data class LotteryForm(
     val bookingStartDay: Long? = null,
     val bookingEndDay: Long? = null,
     val winners: String = "",
-    val waitlistCapacity: String = ""
+    val waitlistCapacity: String = "",
+    val invitedOwnerIds: Set<String> = emptySet()
 ) {
     companion object {
         /** The form filled in with a lottery's current settings (US 02.04.06). */
         fun from(lottery: Lottery, zone: TimeZone = TimeZone.getDefault()) = LotteryForm(
-            campsiteIds = lottery.campsites.map { it.id }.toSet(),
+            // only the creator's campsites; partners manage their own
+            campsiteIds = lottery.campsites.filter { it.ownerId == lottery.ownerId }.map { it.id }.toSet(),
             registrationStartDay = LotteryDates.dayOf(lottery.registrationStart, zone),
             registrationEndDay = LotteryDates.lastDayOf(lottery.registrationEnd, zone),
             bookingStartDay = LotteryDates.dayOf(lottery.bookingStart, zone),
             bookingEndDay = LotteryDates.lastDayOf(lottery.bookingEnd, zone),
             winners = lottery.winnerCount.toString(),
-            waitlistCapacity = lottery.waitlistCapacity?.toString() ?: ""
+            waitlistCapacity = lottery.waitlistCapacity?.toString() ?: "",
+            invitedOwnerIds = lottery.invitedOwnerIds.toSet()
         )
     }
 }
@@ -164,6 +167,7 @@ fun validateLotteryForm(
  * Builds the lottery to save from a form that passed [validateLotteryForm].
  *
  * @param ownerCampsites the owner's campsites; the selected ones are stored on the lottery
+ *   (campsites of other owners are never added here)
  */
 fun LotteryForm.toLottery(
     id: String,
@@ -173,13 +177,14 @@ fun LotteryForm.toLottery(
 ): Lottery = Lottery(
     id = id,
     ownerId = ownerId,
-    campsites = ownerCampsites.filter { it.id in campsiteIds },
+    campsites = ownerCampsites.filter { it.id in campsiteIds && it.ownerId == ownerId },
     registrationStart = LotteryDates.startOf(checkNotNull(registrationStartDay), zone),
     registrationEnd = LotteryDates.endOf(checkNotNull(registrationEndDay), zone),
     bookingStart = LotteryDates.startOf(checkNotNull(bookingStartDay), zone),
     bookingEnd = LotteryDates.endOf(checkNotNull(bookingEndDay), zone),
     winnerCount = winners.trim().toInt(),
-    waitlistCapacity = waitlistCapacity.trim().takeIf { it.isNotEmpty() }?.toInt()
+    waitlistCapacity = waitlistCapacity.trim().takeIf { it.isNotEmpty() }?.toInt(),
+    invitedOwnerIds = invitedOwnerIds.filter { it != ownerId }
 )
 
 /** Whether the owner may still edit this lottery: not drawn and registration not over. */

@@ -35,8 +35,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.camp_serve.data.CampsiteRepository
 import com.example.camp_serve.data.LotteryRepository
+import com.example.camp_serve.data.OwnerRepository
 import com.example.camp_serve.model.Campsite
 import com.example.camp_serve.model.Lottery
+import com.example.camp_serve.model.Owner
 import com.example.camp_serve.ui.theme.CampPurple
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -46,7 +48,8 @@ import java.util.UUID
  * LotteryFormScreen.kt
  * "Create Lottery" (US 02.04.01) and "Update Lottery" (US 02.04.06) screens.
  * Both use the same form with the registration period (US 02.04.03), booking period
- * (US 02.04.04), number of winners (US 02.04.05) and an optional waitlist capacity.
+ * (US 02.04.04), number of winners (US 02.04.05) and an optional waitlist capacity,
+ * plus an option to invite other campsite owners to share the lottery (see SharedLottery.kt).
  * Leaving either screen without submitting saves nothing.
  */
 
@@ -56,6 +59,7 @@ import java.util.UUID
  * @param preselectedCampsiteId campsite to tick by default (when opened from a campsite page)
  * @param onCreated called with the new lottery's id after it is saved
  * @param onCancel called when the owner leaves without submitting
+ * @param ownerRepository lists other owners to invite; the invite option is hidden when null
  */
 @Composable
 fun CreateLotteryScreen(
@@ -65,10 +69,12 @@ fun CreateLotteryScreen(
     preselectedCampsiteId: String?,
     onCreated: (String) -> Unit,
     onCancel: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    ownerRepository: OwnerRepository? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val otherOwners = rememberOtherOwners(ownerRepository, ownerId)
     var campsites by remember { mutableStateOf<List<Campsite>?>(null) }
     var loadFailed by remember { mutableStateOf(false) }
     var form by remember { mutableStateOf(LotteryForm()) }
@@ -100,6 +106,8 @@ fun CreateLotteryScreen(
             sites.isEmpty() -> CenteredMessage("Register a campsite before creating a lottery.")
             else -> LotteryFormContent(
                 campsites = sites,
+                owners = otherOwners,
+                partnerIds = emptyList(),
                 form = form,
                 errors = errors,
                 onFormChange = {
@@ -144,6 +152,7 @@ fun CreateLotteryScreen(
  *
  * @param onSaved called after the changes are saved
  * @param onCancel called when the owner leaves without saving
+ * @param ownerRepository lists other owners to invite; the invite option is hidden when null
  */
 @Composable
 fun EditLotteryScreen(
@@ -153,10 +162,12 @@ fun EditLotteryScreen(
     lotteryId: String,
     onSaved: () -> Unit,
     onCancel: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    ownerRepository: OwnerRepository? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val otherOwners = rememberOtherOwners(ownerRepository, ownerId)
     var lottery by remember { mutableStateOf<Lottery?>(null) }
     var campsites by remember { mutableStateOf<List<Campsite>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
@@ -174,8 +185,11 @@ fun EditLotteryScreen(
             if (saved != null) {
                 form = LotteryForm.from(saved)
                 // Keep campsites already on the lottery even if they were since removed.
+                // Partner owners' campsites are left out: only they can change those.
                 val owned = campsiteRepository.getCampsitesForOwner(ownerId)
-                campsites = owned + saved.campsites.filter { site -> owned.none { it.id == site.id } }
+                campsites = owned + saved.campsites.filter { site ->
+                    site.ownerId == ownerId && owned.none { it.id == site.id }
+                }
             }
         } catch (e: CancellationException) {
             throw e
@@ -199,6 +213,8 @@ fun EditLotteryScreen(
                 val entrants = current.getWaitingList(ownerId).size
                 LotteryFormContent(
                     campsites = campsites,
+                    owners = otherOwners,
+                    partnerIds = current.partnerOwnerIds,
                     form = form,
                     errors = errors,
                     onFormChange = {
@@ -244,6 +260,8 @@ fun EditLotteryScreen(
 @Composable
 private fun LotteryFormContent(
     campsites: List<Campsite>,
+    owners: List<Owner>,
+    partnerIds: List<String>,
     form: LotteryForm,
     errors: LotteryFormErrors,
     onFormChange: (LotteryForm) -> Unit,
@@ -277,6 +295,15 @@ private fun LotteryFormContent(
             }
         }
         FieldError(errors.campsites)
+
+        if (owners.isNotEmpty()) {
+            InviteOwnersSection(
+                owners = owners,
+                selected = form.invitedOwnerIds,
+                partnerIds = partnerIds,
+                onChange = { onFormChange(form.copy(invitedOwnerIds = it)) }
+            )
+        }
 
         DateRangeFields(
             label = "Registration Period",
@@ -344,6 +371,24 @@ private fun LotteryFormContent(
             )
         }
     }
+}
+
+/** Every other campsite owner, for the invite option. Empty while loading or if loading fails. */
+@Composable
+private fun rememberOtherOwners(ownerRepository: OwnerRepository?, ownerId: String): List<Owner> {
+    var owners by remember(ownerId) { mutableStateOf<List<Owner>>(emptyList()) }
+    LaunchedEffect(ownerRepository, ownerId) {
+        owners = try {
+            ownerRepository?.getAllOwners().orEmpty()
+                .filter { it.id.isNotBlank() && it.id != ownerId }
+                .sortedBy { ownerLabel(it).lowercase() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList() // inviting is optional; the rest of the form still works
+        }
+    }
+    return owners
 }
 
 @Composable

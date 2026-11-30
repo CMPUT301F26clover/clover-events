@@ -1,6 +1,7 @@
 // Stores lotteries and draw results in Firestore.
 package com.example.camp_serve.data
 
+import com.example.camp_serve.model.Campsite
 import com.example.camp_serve.model.Lottery
 import com.example.camp_serve.model.LotteryResult
 import com.example.camp_serve.model.WaitingList
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import kotlin.random.Random
 
@@ -71,52 +73,54 @@ class FirestoreLotteryRepo(
     override fun observeOpenLotteriesForCampsite(
         campsiteId: String,
         ownerId: String
-    ): Flow<List<Lottery>> = callbackFlow {
+    ): Flow<List<Lottery>> =
         // Campsites are embedded objects, so query the owner and match campsite IDs locally.
-        // One equality filter needs no additional composite index.
-        val listener = db.collection("lotteries").whereEqualTo("ownerId", ownerId)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    close(error)
-                    return@addSnapshotListener
+        // The campsite's owner either created the lottery or is a partner in a shared one.
+        // Each query has one filter, so no additional composite index is needed.
+        lotteryDocuments(ownerId).map { saved ->
+            saved.mapNotNull { (id, lottery) ->
+                if (lottery.state != Lottery.State.OPEN.name ||
+                    lottery.campsites.none { it.id == campsiteId }) {
+                    return@mapNotNull null
                 }
-                try {
-                    val lotteries = snapshot?.documents.orEmpty().mapNotNull { document ->
-                        val saved = checkNotNull(document.toObject(LotteryDocument::class.java))
-                        if (saved.state != Lottery.State.OPEN.name ||
-                            saved.campsites.none { it.id == campsiteId }) {
-                            return@mapNotNull null
-                        }
-                        Lottery(
-                            id = document.id,
-                            ownerId = saved.ownerId,
-                            campsites = saved.campsites,
-                            registrationStart = saved.registrationStart,
-                            registrationEnd = saved.registrationEnd,
-                            bookingStart = saved.bookingStart,
-                            bookingEnd = saved.bookingEnd,
-                            winnerCount = saved.winnerCount,
-                            waitlistCapacity = saved.waitlistCapacity
-                        )
-                    }
-                    trySend(lotteries)
-                } catch (e: Exception) {
-                    close(e)
-                }
+                Lottery(
+                    id = id,
+                    ownerId = lottery.ownerId,
+                    campsites = lottery.campsites,
+                    registrationStart = lottery.registrationStart,
+                    registrationEnd = lottery.registrationEnd,
+                    bookingStart = lottery.bookingStart,
+                    bookingEnd = lottery.bookingEnd,
+                    winnerCount = lottery.winnerCount,
+                    waitlistCapacity = lottery.waitlistCapacity,
+                    invitedOwnerIds = lottery.invitedOwnerIds,
+                    partnerOwnerIds = lottery.partnerOwnerIds
+                )
             }
-        awaitClose { listener.remove() }
-    }.buffer(Channel.CONFLATED)
+        }.buffer(Channel.CONFLATED)
+
+    /** Lotteries this owner created, plus shared ones they joined or were invited to. */
+    private fun lotteryDocuments(ownerId: String): Flow<Map<String, LotteryDocument>> = combine(
+        queryFlow(db.collection("lotteries").whereEqualTo("ownerId", ownerId), LotteryDocument::class.java),
+        queryFlow(
+            db.collection("lotteries").whereArrayContains("participantIds", ownerId),
+            LotteryDocument::class.java
+        )
+    ) { created, shared -> shared + created }
 
     override fun observeLotteriesForOwner(ownerId: String): Flow<List<Lottery>> {
         require(ownerId.isNotBlank()) { "Owner ID must not be blank." }
-        val configs = queryFlow(
-            db.collection("lotteries").whereEqualTo("ownerId", ownerId),
-            LotteryDocument::class.java
-        )
-        val waitingLists = queryFlow(
-            db.collection("waitingLists").whereEqualTo("ownerId", ownerId),
-            WaitingListDocument::class.java
-        )
+        val configs = lotteryDocuments(ownerId)
+        val waitingLists = combine(
+            queryFlow(
+                db.collection("waitingLists").whereEqualTo("ownerId", ownerId),
+                WaitingListDocument::class.java
+            ),
+            queryFlow(
+                db.collection("waitingLists").whereArrayContains("participantIds", ownerId),
+                WaitingListDocument::class.java
+            )
+        ) { created, shared -> shared + created }
         return flow {
             var previous = emptyMap<String, Lottery>()
             combine(configs, waitingLists) { lotteries, lists ->
@@ -211,6 +215,8 @@ class FirestoreLotteryRepo(
                 bookingEnd = candidate.bookingEnd,
                 winnerCount = candidate.winnerCount,
                 waitlistCapacity = candidate.waitlistCapacity,
+                // someone may have accepted while the form was open
+                invitedOwnerIds = candidate.invitedOwnerIds.filter { it !in current.partnerOwnerIds },
                 now = clock()
             )
             val documents = LotteryDocuments.capture(current)
@@ -294,6 +300,26 @@ class FirestoreLotteryRepo(
             transaction.set(lotteryDoc(id), LotteryDocuments.capture(lottery).lottery)
             transaction.set(resultRef, result)
             LotteryRepository.Progress(lottery, result)
+        }.await()
+    }
+
+    override suspend fun acceptInvite(id: String, ownerId: String, campsites: List<Campsite>) =
+        change(id) { it.acceptInvite(ownerId, campsites, clock()) }
+
+    override suspend fun declineInvite(id: String, ownerId: String) =
+        change(id) { it.declineInvite(ownerId) }
+
+    override suspend fun setPartnerCampsites(id: String, ownerId: String, campsites: List<Campsite>) =
+        change(id) { it.setPartnerCampsites(ownerId, campsites, clock()) }
+
+    /** Applies one change to a stored lottery and saves both of its documents. */
+    private suspend fun change(id: String, action: (Lottery) -> Unit) {
+        db.runTransaction { transaction ->
+            val current = checkNotNull(read(transaction, id)) { "Lottery not found." }
+            action(current)
+            val documents = LotteryDocuments.capture(current)
+            transaction.set(lotteryDoc(id), documents.lottery)
+            transaction.set(waitingListDoc(id), documents.waitingList)
         }.await()
     }
 
