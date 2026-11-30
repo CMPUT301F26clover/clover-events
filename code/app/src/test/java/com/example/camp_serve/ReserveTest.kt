@@ -13,6 +13,13 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/*
+ * ReserveTest.kt
+ * Unit tests for the entrant's Reserve screen logic: when the Reserve button is enabled,
+ * the stay label, building the reservation from an offer, and the sample offer and
+ * alerts in the Temp repos.
+ */
+
 class ReserveTest {
 
     private val stay = StayDates("2027-07-04", "2027-07-06")

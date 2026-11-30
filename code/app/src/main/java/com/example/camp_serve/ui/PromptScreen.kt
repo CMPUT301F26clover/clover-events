@@ -105,6 +105,7 @@ fun PromptScreen(
     }
 }
 
+/** Preview of [PromptScreen] for Android Studio's design view. */
 @Preview(showBackground = true)
 @Composable
 fun PromptScreenPreview() {

@@ -17,6 +17,13 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
+/*
+ * AdminNavigationTest.kt
+ * Intent tests for navigating the admin app with its bottom bar (Campsites, Profiles,
+ * Images, Logs), and checking that a removed campsite stays removed after visiting
+ * every tab.
+ */
+
 class AdminNavigationTest {
 
     @get:Rule

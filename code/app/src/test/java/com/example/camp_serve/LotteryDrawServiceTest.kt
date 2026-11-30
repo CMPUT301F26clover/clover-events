@@ -11,6 +11,13 @@ import org.junit.Assert.*
 import org.junit.Test
 import kotlin.random.Random
 
+/*
+ * LotteryDrawServiceTest.kt
+ * Unit tests for LotteryDrawService: drawing winners and losers, rejecting early or
+ * expired draws, small or empty waitlists, owner redraws, and the scheduler that draws
+ * automatically when registration ends.
+ */
+
 class LotteryDrawServiceTest {
     private fun lottery(winners: Int = 2) = Lottery(
         id = "lottery", ownerId = "owner",

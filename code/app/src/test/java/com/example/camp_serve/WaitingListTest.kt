@@ -4,6 +4,12 @@ import com.example.camp_serve.model.WaitingList
 import org.junit.Assert.*
 import org.junit.Test
 
+/*
+ * WaitingListTest.kt
+ * Unit tests for WaitingList: capacity limits, duplicate joins, removal, owner-only
+ * snapshots, and unlimited (null) versus zero capacity.
+ */
+
 class WaitingListTest {
     @Test
     fun capacityDuplicatesRemovalAndOwnerSnapshot() {

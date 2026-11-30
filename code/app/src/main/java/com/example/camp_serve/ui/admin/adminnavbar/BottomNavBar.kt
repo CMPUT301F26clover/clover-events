@@ -16,6 +16,12 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 
 
+/**
+ * The admin app's bottom bar with the Campsites, Profiles, Images and Logs tabs.
+ * The current tab is highlighted.
+ *
+ * @param navController controller used to switch tabs
+ */
 @Composable
 fun BottomNavBar(navController: NavHostController) {
     val backStackEntry by navController.currentBackStackEntryAsState()

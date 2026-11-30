@@ -11,6 +11,20 @@ import androidx.compose.ui.unit.dp
 import com.example.camp_serve.data.WinsRepository
 import com.example.camp_serve.model.CampsiteOffer
 
+/*
+ * MyWinsScreen.kt
+ * "My Wins" tab: the entrant's lottery wins, with the dates they can book, a Reserve
+ * button for each win and a Decline button.
+ * Outstanding issues: Decline only hides the win on this screen; it is not saved.
+ */
+
+/**
+ * Shows the entrant's wins, or a message if they have none.
+ *
+ * @param repository where the wins are loaded from
+ * @param entrantId the entrant's device id
+ * @param onReserveClick called with the offer when the entrant taps Reserve
+ */
 @Composable
 fun MyWinsScreen(
     repository: WinsRepository,

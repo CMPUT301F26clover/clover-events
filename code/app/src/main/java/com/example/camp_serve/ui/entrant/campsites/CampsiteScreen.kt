@@ -311,6 +311,7 @@ private fun DateFilterField(label: String, date: String, onDateChange: (String) 
     }
 }
 
+/** Preview of [CampsitesScreen] for Android Studio's design view. */
 @Preview(showBackground = true)
 @Composable
 fun CampsitesScreenPreview() {

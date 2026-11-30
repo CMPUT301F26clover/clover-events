@@ -31,7 +31,6 @@ import com.example.camp_serve.model.Campsite
 
 /*
  * Owner's home screen that lists all the campsites they registered (US 02.03.01).
- * TODO: register and campsite details screens aren't connected yet (no navigation).
  */
 
 /**
@@ -112,6 +111,7 @@ private fun CampsiteCard(campsite: Campsite, onClick: () -> Unit) {
     }
 }
 
+/** Preview of [MyCampsitesScreen] for Android Studio's design view. */
 @Preview(showBackground = true)
 @Composable
 fun MyCampsitesScreenPreview() {

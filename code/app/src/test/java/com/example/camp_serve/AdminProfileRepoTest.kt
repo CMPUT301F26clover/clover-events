@@ -7,6 +7,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/*
+ * AdminProfileRepoTest.kt
+ * Unit tests for the profile repositories the admin uses: listing and removing
+ * entrant and campsite owner profiles. Uses the Temp repos, so no Firestore is needed.
+ */
+
 class AdminProfileRepoTest {
 
     @Test

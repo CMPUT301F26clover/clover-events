@@ -13,6 +13,7 @@ import com.example.camp_serve.model.ROLE_OWNER
  * Outstanding issues: none.
  */
 
+/** Longest chat message allowed, in characters. */
 const val MAX_MESSAGE_LENGTH = 500
 
 /**

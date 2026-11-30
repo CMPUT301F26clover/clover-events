@@ -242,6 +242,7 @@ suspend fun updateCampsiteRating(
     }
 }
 
+/** Preview of [ReviewScreen] for Android Studio's design view. */
 @Preview(showBackground = true)
 @Composable
 fun ReviewScreenPreview() {

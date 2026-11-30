@@ -25,6 +25,13 @@ private val LightColorScheme = lightColorScheme(
     surfaceVariant = CampSurfaceVariant,
 )
 
+/**
+ * The app's Material theme, using the camp-serve purple colors.
+ *
+ * @param darkTheme whether to use the dark colors; follows the device setting by default
+ * @param dynamicColor whether to use the device's wallpaper colors (Android 12+)
+ * @param content the screens drawn with this theme
+ */
 @Composable
 fun CampserveTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),

@@ -35,6 +35,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 
+/**
+ * Admin "Profiles" tab: entrant and campsite owner profiles, which the admin can remove.
+ *
+ * @param navController the admin app's navigation controller
+ * @param vm loads and removes the profiles
+ */
 @Composable
 fun ProfileScreen(navController: NavController, vm: AdminProfilesViewModel = viewModel()) {
     var showOwners by remember { mutableStateOf(false) }

@@ -11,6 +11,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
+/*
+ * CampsiteImageRegistrationTest.kt
+ * Unit tests for registering a campsite with an optional image: the image is uploaded
+ * and its URL saved, no upload happens without an image, and a failed upload or save
+ * does not leave a half-saved campsite.
+ */
+
 class CampsiteImageRegistrationTest {
     private val campsite = Campsite(ownerId = "owner", name = "Lake")
 

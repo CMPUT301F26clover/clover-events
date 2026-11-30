@@ -7,6 +7,13 @@ import org.junit.Assert.*
 import org.junit.Test
 import kotlin.random.Random
 
+/*
+ * LotteryDocumentsTest.kt
+ * Unit tests for turning a Lottery into Firestore documents and back: the settings,
+ * entrants, capacity and draw selection survive the round trip, and corrupt or
+ * mismatched documents are rejected.
+ */
+
 class LotteryDocumentsTest {
     private fun lottery() = Lottery(
         id = "lottery", ownerId = "owner",

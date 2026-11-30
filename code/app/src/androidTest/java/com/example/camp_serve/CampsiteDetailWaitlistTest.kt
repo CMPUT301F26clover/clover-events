@@ -18,6 +18,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
+/*
+ * CampsiteDetailWaitlistTest.kt
+ * Intent tests for joining and leaving a lottery's waitlist from the entrant's campsite
+ * details screen: lotteries that can't be joined, confirm and cancel dialogs, retrying
+ * after a failed join or leave, and dialogs closing when registration ends.
+ */
+
 class CampsiteDetailWaitlistTest {
     @get:Rule
     val compose = createComposeRule()

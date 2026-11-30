@@ -9,8 +9,11 @@ import com.example.camp_serve.model.Review
  * Outstanding issues: none.
  */
 
+/** Fewest stars a review can have. */
 const val MIN_RATING = 1
+/** Most stars a review can have. */
 const val MAX_RATING = 5
+/** Longest review text allowed, in characters. */
 const val MAX_REVIEW_LENGTH = 500
 
 /**

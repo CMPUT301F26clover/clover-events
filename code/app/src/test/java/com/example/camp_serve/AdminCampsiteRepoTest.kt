@@ -6,6 +6,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
+/*
+ * AdminCampsiteRepoTest.kt
+ * Unit tests for the campsite repository the admin uses: listing every campsite
+ * and removing one without touching the others. Uses TempCampsiteRepo, so no Firestore is needed.
+ */
+
 class AdminCampsiteRepoTest {
 
     @Test

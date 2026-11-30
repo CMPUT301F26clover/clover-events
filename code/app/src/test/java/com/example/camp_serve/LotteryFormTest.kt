@@ -17,6 +17,13 @@ import org.junit.Test
 import java.util.Calendar
 import java.util.TimeZone
 
+/*
+ * LotteryFormTest.kt
+ * Unit tests for the owner's lottery form: validating dates, winner count, capacity and
+ * campsites, turning the form into a Lottery with whole-day periods, prefilling the edit
+ * form, date formatting and readable storage error messages.
+ */
+
 class LotteryFormTest {
     private val edmonton = TimeZone.getTimeZone("America/Edmonton")
     private val utc = TimeZone.getTimeZone("UTC")

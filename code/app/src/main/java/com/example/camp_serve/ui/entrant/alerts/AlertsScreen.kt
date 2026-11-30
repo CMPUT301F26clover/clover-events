@@ -84,6 +84,15 @@ fun AlertsRoute(
     }
 }
 
+/**
+ * Shows the entrant's notifications and their notifications on/off switch.
+ *
+ * @param alerts the notifications to show
+ * @param notificationsEnabled whether the entrant receives notifications
+ * @param onNotificationsToggle called when the entrant flips the switch
+ * @param onReserve called when the entrant taps Reserve on a win
+ * @param modifier layout modifier for the screen
+ */
 @Composable
 fun AlertsScreen(
     alerts: List<Alert>,

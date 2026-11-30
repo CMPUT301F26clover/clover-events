@@ -39,6 +39,12 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/**
+ * Admin "Logs" tab: the notification log and the message log.
+ *
+ * @param navController the admin app's navigation controller
+ * @param vm loads both logs
+ */
 @Composable
 fun LogScreen(navController: NavController, vm: AdminLogsViewModel = viewModel()) {
     LogContent(
@@ -183,6 +189,7 @@ private fun MessagesRow(message: MessageLog) {
     }
 }
 
+/** Preview of [LogScreen] for Android Studio's design view. */
 @Preview(showBackground = true)
 @Composable
 fun LogScreenPreview() {

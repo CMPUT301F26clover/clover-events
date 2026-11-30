@@ -9,6 +9,7 @@ import com.example.camp_serve.model.StayDates
  * Outstanding issues: ids are made up, not real campsites.
  */
 
+/** A sample win at Lakeview Campsite with three stays to choose from, for tests and previews. */
 val sampleOffer = CampsiteOffer(
     id = "1",
     campsiteId = "campsite-1",
