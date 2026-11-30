@@ -57,10 +57,11 @@ class FirestoreReviewRepo : ReviewRepository {
      * @return the review, or null if it couldn't be read
      */
     private fun toReviewOrNull(doc: DocumentSnapshot): Review? {
-        try {
-            return doc.toObject(Review::class.java)
+        return try {
+            val review = doc.toObject(Review::class.java) ?: return null
+            if (review.id.isBlank()) review.copy(id = doc.id) else review
         } catch (e: Exception) {
-            return null
+            null
         }
     }
 }
