@@ -207,6 +207,24 @@ class Lottery(
     }
 
     /**
+     * Immediately selects winners from the current waiting list and closes registration.
+     * @param requesterId identifier of the owner requesting the draw
+     * @param now current epoch time in milliseconds
+     * @param random random source used to shuffle entrants
+     * @return winner and loser IDs
+     * @throws IllegalArgumentException if the requester is not the owner
+     * @throws IllegalStateException if the lottery is not open, registration has not started, or booking has ended
+     */
+    @Synchronized
+    internal fun drawNow(requesterId: String, now: Long, random: Random): Pair<List<String>, List<String>> {
+        require(requesterId == ownerId) { "Only the owner can draw the lottery." }
+        check(state == State.OPEN && now >= registrationStart && now < bookingEnd) {
+            "This lottery cannot be drawn now."
+        }
+        return select(random, now)
+    }
+
+    /**
      * Replaces the entire selection, including during the booking window.
      * @param requesterId identifier of the owner requesting the redraw
      * @param now current epoch time in milliseconds

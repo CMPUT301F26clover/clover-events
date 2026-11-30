@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -19,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -31,11 +34,14 @@ import com.example.camp_serve.data.TempCampsiteRepo
 import com.example.camp_serve.model.Campsite
 import com.example.camp_serve.model.Lottery
 import com.example.camp_serve.model.Reservation
+import com.example.camp_serve.service.LotteryDrawService
+import com.example.camp_serve.service.NotificationService
 import com.example.camp_serve.service.activeReservations
 import com.example.camp_serve.service.todayString
 import com.example.camp_serve.ui.owner.lotteries.LotteryListRow
 import com.example.camp_serve.ui.owner.lotteries.PillButton
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 /*
  * OwnerCampsiteDetailScreen.kt
@@ -78,6 +84,42 @@ fun OwnerCampsiteDetailScreen(
     var campsite by remember { mutableStateOf<Campsite?>(null) }
     var lotteries by remember { mutableStateOf<List<Lottery>>(emptyList()) }
     var booked by remember { mutableStateOf<List<Reservation>>(emptyList()) }
+    val scope = rememberCoroutineScope()
+    var selectedDraw by remember { mutableStateOf<Lottery?>(null) }
+    var drawing by remember { mutableStateOf(false) }
+    var drawMessage by remember { mutableStateOf<String?>(null) }
+
+    selectedDraw?.let { selected ->
+        AlertDialog(
+            onDismissRequest = { if (!drawing) selectedDraw = null },
+            title = { Text("Draw lottery now?") },
+            text = { Text("Registration will close immediately and winners will be selected from the current waitlist.") },
+            confirmButton = {
+                TextButton(enabled = !drawing, onClick = {
+                    val repo = lotteryRepository ?: return@TextButton
+                    val requester = ownerId ?: return@TextButton
+                    drawing = true
+                    scope.launch {
+                        try {
+                            val notifications = NotificationService()
+                            val service = LotteryDrawService(scope, repository = repo,
+                                onDrawSaved = { lottery, result -> notifications.sendDrawResult(lottery, result); Unit })
+                            val result = service.drawNow(selected.id, requester)
+                            drawMessage = "Draw complete: ${result.winnerIds.size} winner(s) selected."
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            drawMessage = e.message ?: "Could not draw the lottery. Please try again."
+                        } finally {
+                            drawing = false
+                            selectedDraw = null
+                        }
+                    }
+                }) { Text(if (drawing) "Drawing…" else "Draw now") }
+            },
+            dismissButton = { TextButton(enabled = !drawing, onClick = { selectedDraw = null }) { Text("Cancel") } }
+        )
+    }
 
     // this campsite's lotteries, kept up to date
     LaunchedEffect(campsiteId, ownerId, lotteryRepository) {
@@ -172,6 +214,7 @@ fun OwnerCampsiteDetailScreen(
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
+            drawMessage?.let { Text(it) }
             if (lotteries.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(20.dp))
                 Text(
@@ -183,6 +226,13 @@ fun OwnerCampsiteDetailScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     lotteries.forEach { lottery ->
                         LotteryListRow(lottery, onClick = { onLotteryClick(lottery) })
+                        if (lottery.state == Lottery.State.OPEN &&
+                            System.currentTimeMillis() >= lottery.registrationStart &&
+                            System.currentTimeMillis() < lottery.bookingEnd) {
+                            OutlinedButton(enabled = !drawing, onClick = { selectedDraw = lottery }) {
+                                Text("Draw lottery now")
+                            }
+                        }
                     }
                 }
             }
