@@ -26,10 +26,20 @@ class OwnerRemovalServiceTest {
     // fake users collection: remembers who lost the owner role
     private class FakeAccounts(private val admins: Set<String> = emptySet()) : UserAccountRepository {
         val ownerRoleRemoved = mutableListOf<String>()
+        val entrantRoleRemoved = mutableListOf<String>()
+
         override suspend fun getRoles(id: String): Set<UserRole> =
             if (id in admins) setOf(UserRole.ENTRANT, UserRole.ADMIN) else UserRole.DEFAULT_ROLES
+
         override suspend fun getAdminIds(): Set<String> = admins
-        override suspend fun removeOwnerRole(id: String) { ownerRoleRemoved.add(id) }
+
+        override suspend fun removeOwnerRole(id: String) {
+            ownerRoleRemoved.add(id)
+        }
+
+        override suspend fun removeEntrantRole(id: String) {
+            entrantRoleRemoved.add(id)
+        }
     }
 
     // fake lotteries: pretends each owner has 2 open lotteries

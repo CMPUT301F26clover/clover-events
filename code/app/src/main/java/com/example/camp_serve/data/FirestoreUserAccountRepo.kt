@@ -8,15 +8,16 @@ import kotlinx.coroutines.tasks.await
 /*
  * FirestoreUserAccountRepo.kt
  * The real UserAccountRepository. Uses the "users" collection, one document per device.
- * Outstanding issues: none.
  */
 
 /**
- * Loads roles and removes the owner role in Firestore.
+ * Loads roles and updates role removal flags in Firestore.
  */
-class FirestoreUserAccountRepo : UserAccountRepository {
+class FirestoreUserAccountRepo(
+    private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
+) : UserAccountRepository {
 
-    private val users = FirebaseFirestore.getInstance().collection("users")
+    private val users = db.collection("users")
 
     override suspend fun getRoles(id: String): Set<UserRole> {
         val doc = users.document(id).get().await()
@@ -32,13 +33,21 @@ class FirestoreUserAccountRepo : UserAccountRepository {
     }
 
     override suspend fun removeOwnerRole(id: String) {
-        // isEntrant stays true so an old-style document (only a "role" field)
+        // isEntrant stays true so a legacy document (only a "role" field)
         // does not fall back to its owner role.
         val changes = mapOf(
             "isEntrant" to true,
             "isOwner" to false,
             "isCampsiteOwner" to false,
             "ownerRemoved" to true
+        )
+        users.document(id).set(changes, SetOptions.merge()).await()
+    }
+
+    override suspend fun removeEntrantRole(id: String) {
+        val changes = mapOf(
+            "isEntrant" to false,
+            "entrantRemoved" to true
         )
         users.document(id).set(changes, SetOptions.merge()).await()
     }

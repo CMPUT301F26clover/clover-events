@@ -11,6 +11,7 @@ import com.example.camp_serve.service.FirebaseCampsiteImageStorage
 import com.example.camp_serve.data.FirestoreCampsiteRepo
 import com.example.camp_serve.data.FirestoreEntrantRepo
 import com.example.camp_serve.data.FirestoreLotteryCancellation
+import com.example.camp_serve.data.FirestoreLotteryWaitlistRemoval
 import com.example.camp_serve.data.FirestoreOwnerRepo
 import com.example.camp_serve.data.FirestoreReservationRecordRepo
 import com.example.camp_serve.data.FirestoreUserAccountRepo
@@ -18,6 +19,7 @@ import com.example.camp_serve.data.OwnerRepository
 import com.example.camp_serve.data.UserAccountRepository
 import com.example.camp_serve.model.Entrant
 import com.example.camp_serve.model.Owner
+import com.example.camp_serve.service.EntrantRemovalService
 import com.example.camp_serve.service.OwnerRemovalService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -31,8 +33,18 @@ class AdminProfilesViewModel(
     private val entrantRepo: EntrantRepository = FirestoreEntrantRepo(entrantId = ""),
     private val ownerRepo: OwnerRepository = FirestoreOwnerRepo(ownerId = ""),
     private val accounts: UserAccountRepository = FirestoreUserAccountRepo(),
-    removalService: OwnerRemovalService? = null
+    removalService: OwnerRemovalService? = null,
+    entrantRemovalService: EntrantRemovalService? = null
 ) : ViewModel() {
+
+    private val entrantService by lazy {
+        entrantRemovalService ?: EntrantRemovalService(
+            accounts = accounts,
+            entrants = entrantRepo,
+            reservations = FirestoreReservationRecordRepo(),
+            waitlists = FirestoreLotteryWaitlistRemoval()
+        )
+    }
 
     // Built when first used, so tests that pass their own service never touch Firestore.
     private val service by lazy {
@@ -90,16 +102,26 @@ class AdminProfilesViewModel(
     }
 
     fun removeEntrant(entrant: Entrant) {
+        if (isRemoving) return
         viewModelScope.launch {
+            isRemoving = true
+            val name = entrant.name.ifBlank { entrant.id }
             try {
-                entrantRepo.deleteEntrant(entrant.id)
-                entrants = entrantRepo.getAllEntrants()
-                message = "Removed ${entrant.name.ifBlank { entrant.id }}."
+                val result = entrantService.removeEntrant(entrant.id)
+                message = result.summary(name)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                message = "Couldn't remove profile: ${e.message}"
+                message = "Couldn't remove $name: ${e.message}"
             }
+            try {
+                entrants = entrantRepo.getAllEntrants()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // keep the list we have
+            }
+            isRemoving = false
         }
     }
 
