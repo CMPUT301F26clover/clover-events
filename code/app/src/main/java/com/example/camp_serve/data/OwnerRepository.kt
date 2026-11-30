@@ -35,4 +35,13 @@ interface OwnerRepository {
      * @param id the id of the owner to delete
      */
     suspend fun deleteOwner(id: String)
+
+    /**
+     * Gets any owner's profile by id, e.g. to show an owner's name to entrants.
+     * Never creates a profile.
+     *
+     * @param id the owner's id
+     * @return the owner's profile, or null if they don't have one
+     */
+    suspend fun getOwnerById(id: String): Owner? = getAllOwners().firstOrNull { it.id == id }
 }

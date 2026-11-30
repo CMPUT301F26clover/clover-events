@@ -34,6 +34,8 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.example.camp_serve.data.CampsiteRepository
 import com.example.camp_serve.data.LotteryRepository
+import com.example.camp_serve.data.OwnerRepository
+import kotlinx.coroutines.CancellationException
 import com.example.camp_serve.data.TempCampsiteRepo
 import com.example.camp_serve.model.Campsite
 import com.example.camp_serve.data.ReviewRepository
@@ -50,6 +52,8 @@ import com.example.camp_serve.ui.owner.campsites.formatAvailableDates
  * @param lotteryRepository Lottery storage; null uses the app's default Firestore database
  * @param onBackClick Callback when the user taps the back button
  * @param reviewRepository Review storage; null hides the reviews section
+ * @param ownerRepository Looks up the owner's name; when null or the owner has no name,
+ *   "Campsite owner" is shown instead of their id
  */
 @Composable
 fun CampsiteDetailScreen(
@@ -58,14 +62,29 @@ fun CampsiteDetailScreen(
     repository: CampsiteRepository = remember { TempCampsiteRepo() },
     lotteryRepository: LotteryRepository? = null,
     reviewRepository: ReviewRepository? = null,
-    onBackClick: () -> Unit = { navController.popBackStack() }
+    onBackClick: () -> Unit = { navController.popBackStack() },
+    ownerRepository: OwnerRepository? = null
 ) {
     var campsite by remember { mutableStateOf<Campsite?>(null) }
     var loading by remember { mutableStateOf(true) }
+    var ownerName by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(campsiteId) {
         campsite = repository.getCampsite(campsiteId)
         loading = false
+    }
+
+    // the owner's name from their profile, so entrants never see a raw id
+    val ownerId = campsite?.ownerId.orEmpty()
+    LaunchedEffect(ownerId, ownerRepository) {
+        if (ownerId.isBlank() || ownerRepository == null) return@LaunchedEffect
+        ownerName = try {
+            ownerRepository.getOwnerById(ownerId)?.name?.trim()?.ifBlank { null }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null // the fallback text is shown instead
+        }
     }
 
     Column(
@@ -240,7 +259,7 @@ fun CampsiteDetailScreen(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = site.ownerId.ifBlank { "N/A" },
+                    text = ownerName ?: "Campsite owner",
                     fontSize = 14.sp,
                     color = Color.DarkGray
                 )

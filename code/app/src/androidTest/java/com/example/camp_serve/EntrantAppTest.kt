@@ -2,10 +2,12 @@ package com.example.camp_serve
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.example.camp_serve.data.TempAlertRepo
+import com.example.camp_serve.data.TempOwnerRepo
 import com.example.camp_serve.data.TempReservationRecordRepo
 import com.example.camp_serve.ui.entrant.EntrantApp
 import org.junit.Rule
@@ -28,9 +30,9 @@ class EntrantAppTest {
     fun bottomNavigation_switchesBetweenCampsitesAndProfile() {
         composeTestRule.setContent { EntrantApp(lotteryRepository = TestLotteryRepository()) }
 
-        composeTestRule.onNodeWithContentDescription("Profile").performClick()
+        composeTestRule.onNodeWithContentDescription("Profile").tapTab()
         composeTestRule.onNodeWithText("Cole Smith Sample").assertIsDisplayed()
-        composeTestRule.onNodeWithContentDescription("Campsites").performClick()
+        composeTestRule.onNodeWithContentDescription("Campsites").tapTab()
         composeTestRule.onNodeWithText("Search Campsites").assertIsDisplayed()
     }
 
@@ -45,11 +47,11 @@ class EntrantAppTest {
             )
         }
 
-        composeTestRule.onNodeWithContentDescription("Reservations").performClick()
+        composeTestRule.onNodeWithContentDescription("Reservations").tapTab()
         composeTestRule.onNodeWithText("My Reservations").assertIsDisplayed()
-        composeTestRule.onNodeWithContentDescription("Notifications").performClick()
+        composeTestRule.onNodeWithContentDescription("Notifications").tapTab()
         composeTestRule.onNodeWithText("Alerts").assertIsDisplayed()
-        composeTestRule.onNodeWithContentDescription("Campsites").performClick()
+        composeTestRule.onNodeWithContentDescription("Campsites").tapTab()
         composeTestRule.onNodeWithText("Search Campsites").assertIsDisplayed()
     }
 
@@ -69,5 +71,19 @@ class EntrantAppTest {
         composeTestRule.onNodeWithText("Grande Cache Cookhouse Site").performClick()
         composeTestRule.onNodeWithText("< Back").performClick()
         composeTestRule.onNodeWithText("Search Campsites").assertIsDisplayed()
+    }
+
+    // the campsite details show the owner's name, not their id
+    @Test
+    fun campsiteDetail_showsTheOwnersName() {
+        composeTestRule.setContent {
+            EntrantApp(lotteryRepository = TestLotteryRepository(), ownerRepository = TempOwnerRepo())
+        }
+
+        composeTestRule.onNodeWithText("Grande Cache Cookhouse Site").performClick()
+        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+            composeTestRule.onAllNodesWithText("Sam Sample").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithText("fake-owner-01").assertDoesNotExist()
     }
 }

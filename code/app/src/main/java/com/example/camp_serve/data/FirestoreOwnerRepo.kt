@@ -33,6 +33,11 @@ class FirestoreOwnerRepo(
         return blank
     }
 
+    override suspend fun getOwnerById(id: String): Owner? {
+        if (id.isBlank() || '/' in id) return null
+        return db.collection(COLLECTION).document(id).get().await().toObject(Owner::class.java)
+    }
+
     override suspend fun getAllOwners(): List<Owner> {
         return db.collection(COLLECTION).get().await().toObjects(Owner::class.java)
     }
