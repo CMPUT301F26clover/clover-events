@@ -1,6 +1,7 @@
-package com.example.camp_serve.data
+package com.example.camp_serve.service
 
 import android.net.Uri
+import com.example.camp_serve.data.CampsiteRepository
 import com.example.camp_serve.model.Campsite
 import com.google.firebase.storage.FirebaseStorage
 import kotlinx.coroutines.tasks.await

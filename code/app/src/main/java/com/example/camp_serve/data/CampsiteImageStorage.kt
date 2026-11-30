@@ -1,5 +1,6 @@
 package com.example.camp_serve.data
 
+import com.example.camp_serve.service.CampsiteImageUpload
 import com.google.firebase.storage.FirebaseStorage
 import com.google.firebase.storage.StorageException
 import kotlinx.coroutines.tasks.await

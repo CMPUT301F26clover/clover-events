@@ -1,9 +1,9 @@
 package com.example.camp_serve
 
-import com.example.camp_serve.data.CampsiteImageUpload
+import com.example.camp_serve.service.CampsiteImageUpload
 import com.example.camp_serve.data.CampsiteRepository
 import com.example.camp_serve.data.TempCampsiteRepo
-import com.example.camp_serve.data.registerCampsite
+import com.example.camp_serve.service.registerCampsite
 import com.example.camp_serve.model.Campsite
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

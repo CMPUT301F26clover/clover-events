@@ -25,9 +25,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.camp_serve.data.CampsiteImageUpload
-import com.example.camp_serve.data.FirebaseCampsiteImageUpload
-import com.example.camp_serve.data.registerCampsite
+import com.example.camp_serve.service.CampsiteImageUpload
+import com.example.camp_serve.service.FirebaseCampsiteImageUpload
+import com.example.camp_serve.service.registerCampsite
 import com.example.camp_serve.data.CampsiteRepository
 import com.example.camp_serve.data.TempCampsiteRepo
 import com.example.camp_serve.model.Campsite
