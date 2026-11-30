@@ -94,7 +94,9 @@ class MainActivity : ComponentActivity() {
                             )
                             // Role selected or auto-assigned
                             selectedRole != null -> when (selectedRole!!) {
-                                UserRole.ADMIN -> AdminApp()
+                                UserRole.ADMIN -> AdminApp(
+                                    onSwitchRoles = if (roles.size > 1) ({ selectedRole = null}) else null
+                                )
                                 UserRole.CAMPSITEOWNER -> OwnerApp(
                                     ownerId = deviceId,
                                     onSwitchRoles = if (roles.size > 1) ({ selectedRole = null }) else null
