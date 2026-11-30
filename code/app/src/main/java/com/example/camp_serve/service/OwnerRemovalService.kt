@@ -6,7 +6,7 @@ import com.example.camp_serve.data.OwnerRepository
 import com.example.camp_serve.data.ReservationRecordRepository
 import com.example.camp_serve.data.UserAccountRepository
 import com.example.camp_serve.model.UserRole
-import com.example.camp_serve.model.todayString
+import com.example.camp_serve.service.todayString
 import kotlinx.coroutines.CancellationException
 
 /*

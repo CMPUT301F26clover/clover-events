@@ -7,7 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.camp_serve.data.EntrantRepository
-import com.example.camp_serve.data.FirebaseCampsiteImageStorage
+import com.example.camp_serve.service.FirebaseCampsiteImageStorage
 import com.example.camp_serve.data.FirestoreCampsiteRepo
 import com.example.camp_serve.data.FirestoreEntrantRepo
 import com.example.camp_serve.data.FirestoreLotteryCancellation
